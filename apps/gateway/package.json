@@ -1,0 +1,12 @@
+{
+  "name": "@federation/gateway",
+  "version": "0.0.1",
+  "scripts": {
+    "start": "pnpm exec hive-gateway supergraph --config-path gateway.ts",
+    "dev": "pnpm exec hive-gateway supergraph --config-path gateway.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@graphql-hive/gateway": "^2.1.23"
+  }
+}

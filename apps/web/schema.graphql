@@ -1,0 +1,25 @@
+"""
+Indicates exactly one field must be supplied and this field must not be `null`.
+"""
+directive @oneOf on INPUT_OBJECT
+
+type Post {
+  author: User!
+  content: String!
+  id: ID!
+  title: String!
+}
+
+type Query {
+  adminOnlyHello: String!
+  posts: [Post!]!
+  roles(userId: String!): [String!]!
+  user: User
+  users: [User!]!
+}
+
+type User {
+  email: String!
+  id: ID!
+  name: String!
+}

@@ -1,0 +1,9 @@
+{
+  "generators": {
+    "subgraph": {
+      "factory": "./src/generators/subgraph/subgraph",
+      "schema": "./src/generators/subgraph/schema.json",
+      "description": "Scaffold a new NestJS Federation subgraph"
+    }
+  }
+}

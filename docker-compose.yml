@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    platform: linux/amd64
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: federation
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  users:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_NAME: federation
+      DB_POOL_SIZE: 10
+    command: sh -c "corepack enable && pnpm --filter users start"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "4001:4001"
+
+  posts:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "corepack enable && pnpm --filter posts start"
+    ports:
+      - "4002:4002"
+
+  authz:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "corepack enable && pnpm --filter authz start"
+    ports:
+      - "4003:4003"
+
+  gateway:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      AUTHZ_ENDPOINT: http://authz:4003/graphql
+      HOST: "0.0.0.0"
+      PORT: "4000"
+    command: sh -c "corepack enable && pnpm --filter gateway start"
+    depends_on:
+      - users
+      - posts
+      - authz
+    ports:
+      - "4000:4000"
+
+  
+volumes:
+  db-data:

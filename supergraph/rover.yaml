@@ -1,0 +1,14 @@
+federation_version: 2
+subgraphs:
+  users:
+    routing_url: http://users:4001/graphql
+    schema:
+      subgraph_url: http://localhost:4001/graphql
+  posts:
+    routing_url: http://posts:4002/graphql
+    schema:
+      subgraph_url: http://localhost:4002/graphql
+  authz:
+    routing_url: http://authz:4003/graphql
+    schema:
+      subgraph_url: http://localhost:4003/graphql

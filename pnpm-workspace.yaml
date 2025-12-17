@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - apps/subgraphs/*
+  - libs/*
+  - tools/*
+
+minimumReleaseAge: 1440

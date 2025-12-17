@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# Nx
+.nx/
+dist/
+
+# build outputs
+**/dist/
+
+# SvelteKit / Vite
+apps/web/.svelte-kit/
+apps/web/$houdini/
+apps/web/node_modules/
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store

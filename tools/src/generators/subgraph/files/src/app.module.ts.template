@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
+
+import { getAuthContextFromHeaders } from '@federation/auth';
+
+import { <%= resolverClassName %> } from './resolver';
+
+@Module({
+  imports: [
+    GraphQLModule.forRoot<ApolloFederationDriverConfig>({
+      driver: ApolloFederationDriver,
+      autoSchemaFile: { federation: 2 },
+      context: ({ req }: { req: any }) => {
+        const auth = getAuthContextFromHeaders(req.headers as Record<string, string>);
+        return { auth };
+      },
+    }),
+  ],
+  providers: [<%= resolverClassName %>],
+})
+export class AppModule {}

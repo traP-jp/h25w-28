@@ -1,0 +1,11 @@
+{
+  "name": "@federation/compose-supergraph",
+  "version": "0.0.1",
+  "license": "MIT",
+  "scripts": {
+    "compose": "rover supergraph compose --config ../../supergraph/rover.yaml > ../../supergraph/supergraph.graphql"
+  },
+  "devDependencies": {
+    "@apollo/rover": "^0.26.0"
+  }
+}

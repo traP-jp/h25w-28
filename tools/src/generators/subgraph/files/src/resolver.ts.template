@@ -1,0 +1,9 @@
+import { Resolver, Query } from '@nestjs/graphql';
+
+@Resolver()
+export class <%= resolverClassName %> {
+  @Query(() => String)
+  hello<%= typeName %>(): string {
+    return 'Hello from <%= subgraphName %> subgraph';
+  }
+}
