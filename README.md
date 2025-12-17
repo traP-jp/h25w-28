@@ -1,0 +1,214 @@
+# GraphQL Federation Monorepo
+
+**Commit Hash: `2175f4b`**
+
+Apollo Federation 2 を使用した GraphQL モノレポプロジェクト。NestJS (code-first) で実装されたマイクロサービスアーキテクチャを採用し、Hive Gateway を通じて統合された GraphQL API を提供します。
+
+## 🏗️ アーキテクチャ概要
+
+- **Gateway**: Hive Gateway (Federation 2 対応)
+- **Subgraphs**: NestJS + Apollo Subgraph (users, posts, authz)
+- **Frontend**: SvelteKit + Houdini (型安全な GraphQL クライアント)
+- **Database**: MySQL + Kysely (クエリビルダー)
+- **Build Tool**: Nx + pnpm (モノレポ管理)
+
+### サービス構成
+
+```
+┌─────────────┐    ┌─────────────┐
+│   Frontend  │    │   Gateway   │
+│  SvelteKit  │◄──►│ Hive Gateway│
+│   + Houdini │    │  (Port:4000)│
+└─────────────┘    └──────┬──────┘
+                          │
+                    ┌─────┼─────┐
+                    │     │     │
+            ┌───────▼──┐ ┌▼────▼┐ ┌▼────▼┐
+            │  Users  │ │ Posts │ │ Authz │
+            │(Port:4001)│(Port:4002)│(Port:4003)│
+            └──────────┘ └──────┘ └──────┘
+                    │
+            ┌───────▼─────┐
+            │   MySQL     │
+            │ (Port: 3306)│
+            └─────────────┘
+```
+
+## 📋 前提条件
+
+- Node.js 22+
+- pnpm 10.17.1+
+- Docker & Docker Compose
+
+## 🚀 クイックスタート
+
+### 1. リポジトリのクローン
+
+```bash
+git clone <repository-url>
+cd 25-winter-hackathon
+git checkout 2175f4b  # このREADME時点のコミット
+```
+
+### 2. 依存関係のインストール
+
+```bash
+pnpm install
+```
+
+### 3. 開発環境の起動
+
+#### オプション1: Docker Compose (推奨)
+
+```bash
+# 全サービス起動 (MySQL + 各サブグラフ + Gateway)
+docker-compose up -d
+
+# ログ確認
+docker-compose logs -f
+```
+
+#### オプション2: ローカル開発
+
+```bash
+# MySQL のみ Docker で起動
+docker-compose up mysql -d
+
+# サブグラフを個別に起動
+pnpm exec nx run @federation/users:dev      # http://localhost:4001/graphql
+pnpm exec nx run @federation/posts:dev     # http://localhost:4002/graphql
+pnpm exec nx run @federation/authz:dev     # http://localhost:4003/graphql
+
+# Gateway 起動
+pnpm exec nx run @federation/gateway:dev    # http://localhost:4000/graphql
+
+# Frontend 起動
+pnpm exec nx run @federation/web:dev       # http://localhost:5173
+```
+
+### 4. 動作確認
+
+- **Gateway**: http://localhost:4000/graphql (Apollo Studio アクセス可能)
+- **Users Subgraph**: http://localhost:4001/graphql
+- **Posts Subgraph**: http://localhost:4002/graphql
+- **Authz Subgraph**: http://localhost:4003/graphql
+- **Frontend**: http://localhost:5173
+
+## 🛠️ 開発ワークフロー
+
+### 新しいサブグラフの追加
+
+```bash
+# 例: inventory サブグラフを追加
+pnpm exec nx g @federation/nx-federation:subgraph inventory --port=4010
+
+# DB migration 付きで追加
+pnpm exec nx g @federation/nx-federation:subgraph inventory --port=4010 --withDb
+```
+
+### Schema 更新時の手順
+
+1. **サブグラフの変更**
+   - NestJS resolver/type を更新
+   - サブグラフを再起動
+
+2. **Supergraph の再生成**
+   ```bash
+   pnpm exec nx run @federation/compose-supergraph:compose
+   ```
+
+3. **Frontend 型生成**
+   ```bash
+   pnpm exec nx run @federation/web:generate
+   ```
+
+### 認証・認可
+
+- リバースプロキシが `x-forwarded-user` ヘッダーを付与
+- Gateway が authz サブグラフに問い合わせて roles を解決
+- サブグラフは `x-auth-user`, `x-auth-roles` ヘッダーで認可を実施
+
+## 📁 プロジェクト構造
+
+```
+.
+├── apps/
+│   ├── gateway/           # Hive Gateway
+│   ├── subgraphs/
+│   │   ├── users/         # ユーザー管理サブグラフ
+│   │   ├── posts/         # 投稿管理サブグラフ
+│   │   └── authz/         # 認可サブグラフ
+│   └── web/               # SvelteKit フロントエンド
+├── libs/
+│   ├── auth/              # 認証・認可ライブラリ
+│   ├── dataloaders/       # DataLoader ユーティリティ
+│   ├── db/                # データベース接続・マイグレーション
+│   └── graphql/           # GraphQL 共通ユーティリティ
+├── supergraph/            # Federation 設定・合成スキーマ
+├── tools/                 # Nx プラグイン・ジェネレーター
+└── docker-compose.yml     # 開発環境設定
+```
+
+## 🔧 主要コマンド
+
+```bash
+# プロジェクト一覧確認
+pnpm exec nx show projects
+
+# ビルド
+pnpm build
+
+# テスト
+pnpm test
+
+# リンター
+pnpm lint
+
+# フォーマット
+pnpm format
+```
+
+## 🔍 トラブルシューティング
+
+### Nx が DB エラーを出す場合 (WSLなど)
+
+```bash
+# Nx キャッシュクリア
+rm -f .nx/workspace-data/*.db*
+
+# Daemon 無効化して実行
+NX_DAEMON=false pnpm exec nx <command>
+```
+
+### データベース接続エラー
+
+```bash
+# MySQL コンテナ再起動
+docker-compose restart mysql
+
+# マイグレーション実行 (users サブグラフ)
+pnpm exec nx run @federation/users:migrate
+```
+
+## 📚 関連ドキュメント
+
+- [設計ドキュメント](./01-design.md)
+- [開発ワークフロー](./03-developer-workflow.md)
+- [認証チェックリスト](./review/auth-checklist.md)
+
+## 📝 コミット情報
+
+この README はコミット `2175f4b` 時点のプロジェクト状態を反映しています。
+
+```bash
+git checkout 2175f4b
+```
+
+---
+
+**技術スタック詳細:**
+- **Backend**: NestJS, Apollo Federation 2, GraphQL
+- **Frontend**: SvelteKit, Houdini, TypeScript
+- **Database**: MySQL, Kysely
+- **Infrastructure**: Docker, Nx, pnpm
+- **Gateway**: @graphql-hive/gateway
