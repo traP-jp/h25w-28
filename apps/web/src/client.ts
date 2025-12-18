@@ -1,12 +1,12 @@
-import { houdini } from './$houdini';
+import { HoudiniClient } from '$houdini';
 
-export const hooks = {
-    // Inject x-forwarded-user for local dev (simulating Reverse Proxy)
-    fetchParams({ session, metadata }) {
+export default new HoudiniClient({
+    url: 'http://localhost:4000/graphql',
+    fetchParams() {
         return {
             headers: {
                 'x-forwarded-user': 'dev-user',
             }
         }
     }
-}
+});

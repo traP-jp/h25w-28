@@ -22,9 +22,9 @@ directive @link(url: String, as: String, for: link__Purpose, import: [link__Impo
 scalar join__FieldSet
 
 enum join__Graph {
-  AUTHZ @join__graph(name: "authz", url: "http://authz:4003/graphql")
-  POSTS @join__graph(name: "posts", url: "http://posts:4002/graphql")
-  USERS @join__graph(name: "users", url: "http://users:4001/graphql")
+  AUTHZ @join__graph(name: "authz", url: "http://localhost:4003/graphql")
+  POSTS @join__graph(name: "posts", url: "http://localhost:4002/graphql")
+  USERS @join__graph(name: "users", url: "http://localhost:4001/graphql")
 }
 
 scalar link__Import
