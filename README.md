@@ -1,13 +1,25 @@
 # GraphQL Federation Monorepo
 
-**Commit Hash: `1f67e0d`**
+**Commit Hash: `d628287`**
 
 Apollo Federation 2 を使用した GraphQL モノレポプロジェクト。NestJS (code-first) で実装されたマイクロサービスアーキテクチャを採用し、Hive Gateway を通じて統合された GraphQL API を提供します。
+
+## ✨ 新機能: テキストSNS機能 (Slack風チャンネル・スレッド)
+
+最新コミットで **Slack 風テキストSNSコア機能** が実装されました：
+
+- **📁 チャンネル**: 最大5階層のネスト可能な会話空間
+- **💬 メッセージ**: テキストと画像添付対応
+- **🧵 スレッド**: メッセージへの返信機能（1レベルのみ）
+- **🖼️ 画像処理**: EXIF GPSタグ削除 + Geohash 7桁変換（プライバシー保護）
+- **🔒 権限制御**: 投稿者本人のみによる編集・削除権限
+
+[実装計画書](./docs/03-text-sns-implementation-plan.md) | [レビューレポート](./issue/text-sns-implementation-review.md)
 
 ## 🏗️ アーキテクチャ概要
 
 - **Gateway**: Hive Gateway (Federation 2 対応)
-- **Subgraphs**: NestJS + Apollo Subgraph (users, posts, authz, events, expenses, albums)
+- **Subgraphs**: NestJS + Apollo Subgraph (users, posts, authz, events, expenses, albums, **messages**)
 - **Frontend**: SvelteKit + Houdini (型安全な GraphQL クライアント)
 - **Database**: MySQL + Kysely (クエリビルダー)
 - **Build Tool**: Nx + pnpm (モノレポ管理)
@@ -23,10 +35,10 @@ Apollo Federation 2 を使用した GraphQL モノレポプロジェクト。Nes
                           │
                     ┌─────┼─────┐
                     │     │     │
-            ┌───────▼──┐ ┌▼────▼┐ ┌▼────▼┐
-            │  Users  │ │ Posts │ │ Authz │
-            │(Port:4001)│(Port:4002)│(Port:4003)│
-            └─────┬────┘ └──────┘ └──────┘
+            ┌───────▼──┐ ┌▼────▼┐ ┌▼────▼┐ ┌▼──────▼┐
+            │  Users  │ │ Posts │ │ Authz │ │Messages │
+            │(Port:4001)│(Port:4002)│(Port:4003)│(Port:4007)│
+            └─────┬────┘ └──────┘ └──────┘ └───────┘
                   │
             ┌─────┼─────┐
             │     │     │
@@ -122,6 +134,7 @@ pnpm exec nx run @federation/web:dev       # http://localhost:5173
 - **Events Subgraph**: http://localhost:4004/graphql
 - **Expenses Subgraph**: http://localhost:4005/graphql
 - **Albums Subgraph**: http://localhost:4006/graphql
+- **Messages Subgraph**: http://localhost:4007/graphql
 - **Frontend**: http://localhost:5173
 
 ## 🛠️ 開発ワークフロー
@@ -170,14 +183,16 @@ pnpm exec nx g @federation/nx-federation:subgraph inventory --port=4010 --withDb
 │   │   ├── authz/         # 認可サブグラフ
 │   │   ├── events/        # イベント管理サブグラフ
 │   │   ├── expenses/      # 経費精算サブグラフ
-│   │   └── albums/        # アルバム・写真管理サブグラフ
+│   │   ├── albums/        # アルバム・写真管理サブグラフ
+│   │   └── messages/      # テキストSNSサブグラフ（チャンネル・メッセージ）
 │   └── web/               # SvelteKit フロントエンド
 ├── libs/
 │   ├── auth/              # 認証・認可ライブラリ
 │   ├── dataloaders/       # DataLoader ユーティリティ
 │   ├── db/                # データベース接続・マイグレーション
 │   ├── graphql/           # GraphQL 共通ユーティリティ
-│   └── s3/                # S3/MinIO 統合ライブラリ
+│   ├── s3/                # S3/MinIO 統合ライブラリ
+│   └── image-processing/  # 画像処理ライブラリ（EXIF・Geohash）
 ├── supergraph/            # Federation 設定・合成スキーマ
 ├── tools/                 # Nx プラグイン・ジェネレーター
 └── docker-compose.yml     # 開発環境設定
@@ -228,14 +243,17 @@ pnpm exec nx run @federation/users:migrate
 
 - [設計ドキュメント](./01-design.md)
 - [開発ワークフロー](./03-developer-workflow.md)
+- [テキストSNS実装計画](./docs/03-text-sns-implementation-plan.md)
+- [実装レビューレポート](./issue/text-sns-implementation-review.md)
 - [認証チェックリスト](./review/auth-checklist.md)
 
 ## 📝 コミット情報
 
-この README はコミット `1f67e0d` 時点のプロジェクト状態を反映しています。
+この README はコミット `d628287` 時点のプロジェクト状態を反映しています。
+テキストSNS機能（Slack風チャンネル・スレッド）の実装完了。
 
 ```bash
-git checkout 1f67e0d
+git checkout d628287
 ```
 
 ---
@@ -244,6 +262,9 @@ git checkout 1f67e0d
 - **Backend**: NestJS, Apollo Federation 2, GraphQL
 - **Frontend**: SvelteKit, Houdini, TypeScript
 - **Database**: MySQL, Kysely
-- **Storage**: MinIO (S3互換), Sharp (画像処理)
+- **Storage**: MinIO (S3互換), Sharp (画像処理・EXIF GPS削除・サムネイル生成)
 - **Infrastructure**: Docker, Nx, pnpm
 - **Gateway**: @graphql-hive/gateway
+
+
+

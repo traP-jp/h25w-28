@@ -1,0 +1,15 @@
+{
+  "name": "@federation/messages",
+  "version": "0.0.1",
+  "scripts": {
+    "start": "ts-node -r tsconfig-paths/register src/main.ts",
+    "dev": "ts-node-dev -r tsconfig-paths/register src/main.ts",
+    "build": "tsc",
+    "migrate": "ts-node src/scripts/migrate.ts"
+  },
+  "dependencies": {
+    "@nestjs/event-emitter": "^3.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}
