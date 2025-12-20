@@ -63,8 +63,8 @@ export class UserResolver {
 
   @ResolveReference()
   async resolveReference(
-    reference: { id: string },
-    @Context() context: GraphQLContext
+    reference: { id: string; __typename?: string },
+    context: GraphQLContext
   ): Promise<User> {
     if (!reference || !reference.id) {
       throw new Error('User reference is invalid or missing ID');
