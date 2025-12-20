@@ -387,7 +387,7 @@ export class EventResolver {
   @ResolveReference()
   async resolveReference(
     reference: { id: string },
-    @Context() context: GraphQLContext
+    context: GraphQLContext
   ): Promise<Event> {
     return context.loaders.eventsById.load(reference.id);
   }

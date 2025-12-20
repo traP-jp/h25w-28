@@ -285,7 +285,7 @@ export class GroupResolver {
   @ResolveReference()
   async resolveReference(
     reference: { id: string },
-    @Context() context: GraphQLContext
+    context: GraphQLContext
   ): Promise<Group> {
     return context.loaders.groupsById.load(reference.id);
   }

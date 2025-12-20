@@ -6,12 +6,12 @@ import { AuthContext } from '@federation/auth';
 import { createUploadUrl, generateDownloadUrl, processUploadedImage } from '@federation/s3';
 import DataLoader from 'dataloader';
 import { Album, Photo, User, Event, PhotoUploadUrlResult } from './entities';
-import { 
-  CreateAlbumInput, 
-  UpdateAlbumInput, 
-  GeneratePhotoUploadUrlInput, 
-  AddPhotoInput, 
-  UpdatePhotoInput 
+import {
+  CreateAlbumInput,
+  UpdateAlbumInput,
+  GeneratePhotoUploadUrlInput,
+  AddPhotoInput,
+  UpdatePhotoInput
 } from './inputs';
 
 interface GraphQLContext {
@@ -208,7 +208,7 @@ export class AlbumResolver {
   @ResolveReference()
   async resolveReference(
     reference: { id: string },
-    @Context() context: GraphQLContext
+    context: GraphQLContext
   ): Promise<Album> {
     return context.loaders.albumsById.load(reference.id);
   }
