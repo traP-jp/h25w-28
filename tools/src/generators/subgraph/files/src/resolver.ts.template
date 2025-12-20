@@ -7,3 +7,4 @@ export class <%= resolverClassName %> {
     return 'Hello from <%= subgraphName %> subgraph';
   }
 }
+

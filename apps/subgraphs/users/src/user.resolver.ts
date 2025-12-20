@@ -1,50 +1,83 @@
-import { Resolver, Query, ResolveReference, Context, Args, Directive, Field, ID, ObjectType } from '@nestjs/graphql';
+/**
+ * User Resolver for GraphQL Federation
+ */
+import { Resolver, Query, Mutation, ResolveReference, ResolveField, Parent, Context, Args } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import { RequireRoles, RolesGuard } from '@federation/auth';
+import { RequireRoles, RolesGuard, AuthContext } from '@federation/auth';
+import { User, Group, GroupMembership } from './entities';
+import { UpdateUserInput } from './inputs';
 
 interface GraphQLContext {
+  auth: AuthContext;
   loaders: {
     usersById: DataLoader<string, User>;
+    groupsByUserId: DataLoader<string, GroupMembership[]>;
   };
-}
-
-@ObjectType()
-@Directive('@key(fields: "id")')
-export class User {
-  @Field(() => ID)
-  id!: string;
-
-  @Field()
-  name!: string;
-
-  @Field()
-  email!: string;
 }
 
 @Resolver(() => User)
 export class UserResolver {
-  private mockUsers = [
-    { id: '1', name: 'Alice', email: 'alice@example.com' },
-    { id: '2', name: 'Bob', email: 'bob@example.com' },
-  ];
+  @Query(() => User, { nullable: true, description: 'Get current authenticated user' })
+  async me(@Context() context: GraphQLContext): Promise<User | null> {
+    const { auth, loaders } = context;
+    if (!auth.userId) return null;
+    return loaders.usersById.load(auth.userId);
+  }
 
   @Query(() => [User])
-  users(): User[] {
-    return this.mockUsers;
+  async users(@Context() context: GraphQLContext): Promise<User[]> {
+    // TODO: Replace with actual DB query
+    return [];
   }
 
   @Query(() => User, { nullable: true })
-  user(@Args('id', { type: () => String }) id: string): User | undefined {
-    return this.mockUsers.find((u) => u.id === id);
+  async user(
+    @Args('id', { type: () => String }) id: string,
+    @Context() context: GraphQLContext
+  ): Promise<User | null> {
+    return context.loaders.usersById.load(id);
+  }
+
+  @Query(() => User, { nullable: true })
+  async userByUsername(
+    @Args('username') username: string,
+    @Context() context: GraphQLContext
+  ): Promise<User | null> {
+    // TODO: Replace with actual DB query
+    return null;
+  }
+
+  @Mutation(() => User)
+  async updateMe(
+    @Args('input') input: UpdateUserInput,
+    @Context() context: GraphQLContext
+  ): Promise<User> {
+    const { auth } = context;
+    if (!auth.userId) {
+      throw new Error('Not authenticated');
+    }
+    // TODO: Update user in DB
+    throw new Error('Not implemented');
   }
 
   @ResolveReference()
-  resolveReference(reference: { id: string }, @Context() context: GraphQLContext): Promise<User> {
+  async resolveReference(
+    reference: { id: string },
+    @Context() context: GraphQLContext
+  ): Promise<User> {
     return context.loaders.usersById.load(reference.id);
   }
-  
-  // Example of using RolesGuard
+
+  @ResolveField(() => [GroupMembership])
+  async groups(
+    @Parent() user: User,
+    @Context() context: GraphQLContext
+  ): Promise<GroupMembership[]> {
+    return context.loaders.groupsByUserId.load(user.id);
+  }
+
+  // Admin-only query example
   @Query(() => String)
   @UseGuards(RolesGuard)
   @RequireRoles('admin')

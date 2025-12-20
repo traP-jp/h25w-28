@@ -6,7 +6,7 @@ async function main() {
   const migrationsDir = path.join(__dirname, '../../migrations');
   
   console.log('Running migrations from:', migrationsDir);
-  await migrateToLatest(db, migrationsDir);
+  await migrateToLatest(db, migrationsDir, { migrationTableName: 'kysely_migration_users' });
   
   await db.destroy();
 }

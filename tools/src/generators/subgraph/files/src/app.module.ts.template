@@ -20,3 +20,4 @@ import { <%= resolverClassName %> } from './resolver';
   providers: [<%= resolverClassName %>],
 })
 export class AppModule {}
+

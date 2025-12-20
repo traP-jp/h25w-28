@@ -3,6 +3,7 @@ schema
   @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION)
 {
   query: Query
+  mutation: Mutation
 }
 
 directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
@@ -19,10 +20,260 @@ directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on
 
 directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
 
+input AddGroupMemberInput
+  @join__type(graph: USERS)
+{
+  groupId: ID!
+  userId: ID!
+  role: GroupRole! = MEMBER
+}
+
+input AddPhotoInput
+  @join__type(graph: ALBUMS)
+{
+  albumId: ID!
+  imageKey: String!
+  caption: String
+  takenAt: DateTime
+}
+
+type Album
+  @join__type(graph: ALBUMS, key: "id")
+{
+  id: ID!
+  event: Event!
+  title: String
+  description: String
+  photos: [Photo!]!
+  photoCount: Float!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input CreateAlbumInput
+  @join__type(graph: ALBUMS)
+{
+  eventId: ID!
+  title: String
+  description: String
+}
+
+input CreateEventInput
+  @join__type(graph: EVENTS)
+{
+  title: String!
+  description: String
+  startDate: DateTime!
+  endDate: DateTime!
+  location: String
+  isOpenParticipation: Boolean! = false
+  organizerGroupId: ID
+  invitedGroupIds: [ID!]
+}
+
+input CreateExpenseInput
+  @join__type(graph: EXPENSES)
+{
+  eventId: ID
+  title: String!
+  description: String
+  amount: Float!
+  receiptImageKey: String
+}
+
+input CreateGroupInput
+  @join__type(graph: USERS)
+{
+  name: String!
+  description: String
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+  @join__type(graph: ALBUMS)
+  @join__type(graph: EVENTS)
+  @join__type(graph: EXPENSES)
+  @join__type(graph: USERS)
+
+type Event
+  @join__type(graph: ALBUMS, key: "id")
+  @join__type(graph: EVENTS, key: "id")
+  @join__type(graph: EXPENSES, key: "id")
+{
+  id: ID!
+  title: String! @join__field(graph: EVENTS)
+  description: String @join__field(graph: EVENTS)
+  startDate: DateTime! @join__field(graph: EVENTS)
+  endDate: DateTime! @join__field(graph: EVENTS)
+  location: String @join__field(graph: EVENTS)
+  isOpenParticipation: Boolean! @join__field(graph: EVENTS)
+  organizer: User! @join__field(graph: EVENTS)
+  organizerGroup: Group @join__field(graph: EVENTS)
+  externalAdmins: [User!]! @join__field(graph: EVENTS)
+  invitedGroups: [Group!]! @join__field(graph: EVENTS)
+  invitations: [EventInvitation!]! @join__field(graph: EVENTS)
+  participants: [EventParticipation!]! @join__field(graph: EVENTS)
+  totalExpense: Float! @join__field(graph: EVENTS)
+  createdAt: DateTime! @join__field(graph: EVENTS)
+  updatedAt: DateTime! @join__field(graph: EVENTS)
+}
+
+type EventInvitation
+  @join__type(graph: EVENTS)
+{
+  id: ID!
+  event: Event!
+  invitee: User!
+  invitedBy: User!
+  status: InvitationStatus!
+  invitedAt: DateTime!
+  respondedAt: DateTime
+}
+
+type EventParticipation
+  @join__type(graph: EVENTS)
+{
+  id: ID!
+  event: Event!
+  user: User!
+  joinedAt: DateTime!
+  source: ParticipationSource!
+}
+
+type Expense
+  @join__type(graph: EXPENSES, key: "id")
+{
+  id: ID!
+  event: Event
+  title: String!
+  description: String
+  amount: Float!
+  receiptImageKey: String
+  receiptImageUrl: String
+  status: ExpenseStatus!
+  submittedBy: User!
+  submittedAt: DateTime!
+  auditLogs: [ExpenseAuditLog!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""Action taken on an expense"""
+enum ExpenseAction
+  @join__type(graph: EXPENSES)
+{
+  CREATED @join__enumValue(graph: EXPENSES)
+  SUBMITTED @join__enumValue(graph: EXPENSES)
+  APPROVED @join__enumValue(graph: EXPENSES)
+  REJECTED @join__enumValue(graph: EXPENSES)
+  WITHDRAWN @join__enumValue(graph: EXPENSES)
+  REIMBURSED @join__enumValue(graph: EXPENSES)
+  UPDATED @join__enumValue(graph: EXPENSES)
+}
+
+type ExpenseAuditLog
+  @join__type(graph: EXPENSES)
+{
+  id: ID!
+  expense: Expense!
+  action: ExpenseAction!
+  performedBy: User!
+  previousStatus: ExpenseStatus
+  newStatus: ExpenseStatus!
+  comment: String
+  performedAt: DateTime!
+}
+
+"""Status of an expense"""
+enum ExpenseStatus
+  @join__type(graph: EXPENSES)
+{
+  DRAFT @join__enumValue(graph: EXPENSES)
+  PENDING @join__enumValue(graph: EXPENSES)
+  APPROVED @join__enumValue(graph: EXPENSES)
+  REJECTED @join__enumValue(graph: EXPENSES)
+  WITHDRAWN @join__enumValue(graph: EXPENSES)
+  REIMBURSED @join__enumValue(graph: EXPENSES)
+}
+
+input GeneratePhotoUploadUrlInput
+  @join__type(graph: ALBUMS)
+{
+  albumId: ID!
+  filename: String!
+  contentType: String!
+}
+
+input GenerateReceiptUploadUrlInput
+  @join__type(graph: EXPENSES)
+{
+  filename: String!
+  contentType: String!
+}
+
+type Group
+  @join__type(graph: EVENTS, key: "id")
+  @join__type(graph: USERS, key: "id")
+{
+  id: ID!
+  name: String! @join__field(graph: USERS)
+  description: String @join__field(graph: USERS)
+  createdAt: DateTime! @join__field(graph: USERS)
+  updatedAt: DateTime! @join__field(graph: USERS)
+  members: [GroupMembership!]! @join__field(graph: USERS)
+  admins: [GroupMembership!]! @join__field(graph: USERS)
+}
+
+type GroupMembership
+  @join__type(graph: USERS)
+{
+  id: ID!
+  user: User!
+  group: Group!
+  role: GroupRole!
+  joinedAt: DateTime!
+}
+
+"""Role of a user in a group"""
+enum GroupRole
+  @join__type(graph: USERS)
+{
+  ADMIN @join__enumValue(graph: USERS)
+  MEMBER @join__enumValue(graph: USERS)
+}
+
+"""Status of an event invitation"""
+enum InvitationStatus
+  @join__type(graph: EVENTS)
+{
+  PENDING @join__enumValue(graph: EVENTS)
+  ACCEPTED @join__enumValue(graph: EVENTS)
+  DECLINED @join__enumValue(graph: EVENTS)
+}
+
+input InviteGroupToEventInput
+  @join__type(graph: EVENTS)
+{
+  eventId: ID!
+  groupIds: [ID!]!
+}
+
+input InviteToEventInput
+  @join__type(graph: EVENTS)
+{
+  eventId: ID!
+  userIds: [ID!]!
+}
+
 scalar join__FieldSet
 
 enum join__Graph {
+  ALBUMS @join__graph(name: "albums", url: "http://localhost:4006/graphql")
   AUTHZ @join__graph(name: "authz", url: "http://localhost:4003/graphql")
+  EVENTS @join__graph(name: "events", url: "http://localhost:4004/graphql")
+  EXPENSES @join__graph(name: "expenses", url: "http://localhost:4005/graphql")
   POSTS @join__graph(name: "posts", url: "http://localhost:4002/graphql")
   USERS @join__graph(name: "users", url: "http://localhost:4001/graphql")
 }
@@ -41,6 +292,73 @@ enum link__Purpose {
   EXECUTION
 }
 
+type Mutation
+  @join__type(graph: ALBUMS)
+  @join__type(graph: EVENTS)
+  @join__type(graph: EXPENSES)
+  @join__type(graph: USERS)
+{
+  createAlbum(input: CreateAlbumInput!): Album! @join__field(graph: ALBUMS)
+  updateAlbum(id: ID!, input: UpdateAlbumInput!): Album! @join__field(graph: ALBUMS)
+  generatePhotoUploadUrl(input: GeneratePhotoUploadUrlInput!): PhotoUploadUrlResult! @join__field(graph: ALBUMS)
+  addPhoto(input: AddPhotoInput!): Photo! @join__field(graph: ALBUMS)
+  updatePhoto(id: ID!, input: UpdatePhotoInput!): Photo! @join__field(graph: ALBUMS)
+  deletePhoto(id: ID!): Boolean! @join__field(graph: ALBUMS)
+  createEvent(input: CreateEventInput!): Event! @join__field(graph: EVENTS)
+  updateEvent(id: ID!, input: UpdateEventInput!): Event! @join__field(graph: EVENTS)
+  deleteEvent(id: ID!): Boolean! @join__field(graph: EVENTS)
+  inviteToEvent(input: InviteToEventInput!): [EventInvitation!]! @join__field(graph: EVENTS)
+  inviteGroupToEvent(input: InviteGroupToEventInput!): [EventInvitation!]! @join__field(graph: EVENTS)
+  respondToInvitation(invitationId: ID!, accept: Boolean!): EventInvitation! @join__field(graph: EVENTS)
+  joinEvent(eventId: ID!): EventParticipation! @join__field(graph: EVENTS)
+  leaveEvent(eventId: ID!): Boolean! @join__field(graph: EVENTS)
+  createExpense(input: CreateExpenseInput!): Expense! @join__field(graph: EXPENSES)
+  updateExpense(id: ID!, input: UpdateExpenseInput!): Expense! @join__field(graph: EXPENSES)
+  submitExpense(id: ID!): Expense! @join__field(graph: EXPENSES)
+  withdrawExpense(id: ID!): Expense! @join__field(graph: EXPENSES)
+  approveExpense(id: ID!, comment: String): Expense! @join__field(graph: EXPENSES)
+  rejectExpense(id: ID!, comment: String!): Expense! @join__field(graph: EXPENSES)
+  markReimbursed(id: ID!): Expense! @join__field(graph: EXPENSES)
+  generateReceiptUploadUrl(input: GenerateReceiptUploadUrlInput!): ReceiptUploadUrlResult! @join__field(graph: EXPENSES)
+  updateMe(input: UpdateUserInput!): User! @join__field(graph: USERS)
+  createGroup(input: CreateGroupInput!): Group! @join__field(graph: USERS)
+  updateGroup(id: ID!, input: UpdateGroupInput!): Group! @join__field(graph: USERS)
+  deleteGroup(id: ID!): Boolean! @join__field(graph: USERS)
+  addGroupMember(input: AddGroupMemberInput!): GroupMembership! @join__field(graph: USERS)
+  removeGroupMember(groupId: ID!, userId: ID!): Boolean! @join__field(graph: USERS)
+  updateGroupMemberRole(groupId: ID!, userId: ID!, role: GroupRole!): GroupMembership! @join__field(graph: USERS)
+}
+
+"""How user joined the event"""
+enum ParticipationSource
+  @join__type(graph: EVENTS)
+{
+  INVITATION @join__enumValue(graph: EVENTS)
+  SELF_JOIN @join__enumValue(graph: EVENTS)
+}
+
+type Photo
+  @join__type(graph: ALBUMS)
+{
+  id: ID!
+  album: Album!
+  uploadedBy: User!
+  imageKey: String!
+  imageUrl: String!
+  thumbnailKey: String!
+  thumbnailUrl: String!
+  caption: String
+  takenAt: DateTime
+  uploadedAt: DateTime!
+}
+
+type PhotoUploadUrlResult
+  @join__type(graph: ALBUMS)
+{
+  uploadUrl: String!
+  objectKey: String!
+}
+
 type Post
   @join__type(graph: POSTS)
 {
@@ -51,22 +369,103 @@ type Post
 }
 
 type Query
+  @join__type(graph: ALBUMS)
   @join__type(graph: AUTHZ)
+  @join__type(graph: EVENTS)
+  @join__type(graph: EXPENSES)
   @join__type(graph: POSTS)
   @join__type(graph: USERS)
 {
+  albums: [Album!]! @join__field(graph: ALBUMS)
+  album(id: ID!): Album @join__field(graph: ALBUMS)
+  albumByEvent(eventId: ID!): Album @join__field(graph: ALBUMS)
   roles(userId: String!): [String!]! @join__field(graph: AUTHZ)
+  events: [Event!]! @join__field(graph: EVENTS)
+  event(id: ID!): Event @join__field(graph: EVENTS)
+  myEvents: [Event!]! @join__field(graph: EVENTS)
+  expenses: [Expense!]! @join__field(graph: EXPENSES)
+  myExpenses: [Expense!]! @join__field(graph: EXPENSES)
+  pendingExpenses: [Expense!]! @join__field(graph: EXPENSES)
+  expense(id: ID!): Expense @join__field(graph: EXPENSES)
   posts: [Post!]! @join__field(graph: POSTS)
+
+  """Get current authenticated user"""
+  me: User @join__field(graph: USERS)
   users: [User!]! @join__field(graph: USERS)
   user(id: String!): User @join__field(graph: USERS)
+  userByUsername(username: String!): User @join__field(graph: USERS)
   adminOnlyHello: String! @join__field(graph: USERS)
+  groups: [Group!]! @join__field(graph: USERS)
+  group(id: ID!): Group @join__field(graph: USERS)
+}
+
+type ReceiptUploadUrlResult
+  @join__type(graph: EXPENSES)
+{
+  uploadUrl: String!
+  objectKey: String!
+}
+
+input UpdateAlbumInput
+  @join__type(graph: ALBUMS)
+{
+  title: String
+  description: String
+}
+
+input UpdateEventInput
+  @join__type(graph: EVENTS)
+{
+  title: String
+  description: String
+  startDate: DateTime
+  endDate: DateTime
+  location: String
+  isOpenParticipation: Boolean
+}
+
+input UpdateExpenseInput
+  @join__type(graph: EXPENSES)
+{
+  title: String
+  description: String
+  amount: Float
+  receiptImageKey: String
+}
+
+input UpdateGroupInput
+  @join__type(graph: USERS)
+{
+  name: String
+  description: String
+}
+
+input UpdatePhotoInput
+  @join__type(graph: ALBUMS)
+{
+  caption: String
+  takenAt: DateTime
+}
+
+input UpdateUserInput
+  @join__type(graph: USERS)
+{
+  displayName: String
+  avatarUrl: String
 }
 
 type User
+  @join__type(graph: ALBUMS, key: "id")
+  @join__type(graph: EVENTS, key: "id")
+  @join__type(graph: EXPENSES, key: "id")
   @join__type(graph: POSTS, key: "id")
   @join__type(graph: USERS, key: "id")
 {
   id: ID!
-  name: String! @join__field(graph: USERS)
-  email: String! @join__field(graph: USERS)
+  username: String! @join__field(graph: USERS)
+  displayName: String @join__field(graph: USERS)
+  avatarUrl: String @join__field(graph: USERS)
+  createdAt: DateTime! @join__field(graph: USERS)
+  updatedAt: DateTime! @join__field(graph: USERS)
+  groups: [GroupMembership!]! @join__field(graph: USERS)
 }

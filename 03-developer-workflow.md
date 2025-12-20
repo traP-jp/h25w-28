@@ -128,3 +128,4 @@ pnpm exec nx run @federation/web:generate
 rm -f .nx/workspace-data/*.db .nx/workspace-data/*.db-shm .nx/workspace-data/*.db-wal
 NX_DAEMON=false pnpm exec nx <command>
 ```
+

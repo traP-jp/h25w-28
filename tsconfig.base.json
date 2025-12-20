@@ -33,6 +33,9 @@
       "@federation/graphql": [
         "libs/graphql/src/index.ts"
       ],
+      "@federation/s3": [
+        "libs/s3/src/index.ts"
+      ],
       "@federation/nx-federation": [
         "tools/src/index.ts"
       ]

@@ -2,9 +2,9 @@
   "name": "@federation/authz",
   "version": "0.0.1",
   "scripts": {
-    "start": "ts-node src/main.ts",
+    "start": "ts-node -r tsconfig-paths/register src/main.ts",
     "build": "tsc",
-    "dev": "ts-node-dev src/main.ts"
+    "dev": "ts-node-dev -r tsconfig-paths/register src/main.ts"
   },
   "dependencies": {
     "reflect-metadata": "^0.2.2",

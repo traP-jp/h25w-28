@@ -5,7 +5,11 @@
   "scripts": {
     "build": "nx build",
     "test": "nx test",
-    "lint": "nx lint"
+    "lint": "nx lint",
+    "dev:subgraphs": "pnpm --filter @federation/users --filter @federation/authz --filter @federation/posts --filter @federation/events --filter @federation/expenses --filter @federation/albums --parallel dev",
+    "dev:gateway": "pnpm --filter @federation/gateway dev",
+    "compose": "rover supergraph compose --config supergraph/rover.yaml 2>/dev/null > supergraph/supergraph.graphql",
+    "migrate:all": "pnpm --filter @federation/users --filter @federation/events --filter @federation/expenses --filter @federation/albums migrate"
   },
   "devDependencies": {
     "@nx/jest": "22.2.5",
@@ -22,6 +26,7 @@
     "prettier": "^2.6.2",
     "ts-node": "^10.9.0",
     "ts-node-dev": "^2.0.0",
+    "tsconfig-paths": "^4.2.0",
     "tslib": "^2.3.0",
     "typescript": "^5.7.0"
   },
@@ -36,6 +41,8 @@
     "@apollo/server": "^5.2.0",
     "@apollo/subgraph": "^2.12.2",
     "@as-integrations/express5": "^1.1.2",
+    "@aws-sdk/client-s3": "^3.955.0",
+    "@aws-sdk/s3-request-presigner": "^3.955.0",
     "@graphql-hive/gateway": "^2.1.23",
     "@nestjs/apollo": "^13.2.3",
     "@nestjs/common": "^11.1.9",
@@ -43,12 +50,14 @@
     "@nestjs/graphql": "^13.2.3",
     "@nestjs/platform-express": "^11.1.9",
     "@nx/devkit": "22.2.5",
+    "@types/sharp": "^0.32.0",
     "dataloader": "^2.2.3",
     "graphql": "^16.12.0",
     "graphql-yoga": "^5.17.1",
     "kysely": "^0.28.9",
     "mysql2": "^3.15.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "sharp": "^0.34.5"
   }
 }
