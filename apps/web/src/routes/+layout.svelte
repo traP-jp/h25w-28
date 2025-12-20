@@ -292,7 +292,7 @@
       </div>
     </aside>
 
-    <div class="flex flex-1 flex-col gap-6 lg:ml-[18rem]">
+    <div class="flex flex-1 flex-col gap-6">
       {#if isChannelPath}
         <ChannelTimeline channel={activeChannel} messages={activeMessages} />
       {:else}
