@@ -32,6 +32,10 @@
   };
   let selectedFile: File | null = null;
   let isUploading = false;
+  let dialog: HTMLDialogElement;
+
+  $: if (dialog && showModal) dialog.showModal();
+  $: if (dialog && !showModal) dialog.close();
 
   function formatDate(dateStr: any) {
     if (!dateStr) return '';
@@ -138,14 +142,17 @@
     </ul>
   </div>
 
-  {#if showModal}
-    <div class="fixed z-10 inset-0 overflow-y-auto">
-      <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <div class="fixed inset-0 transition-opacity" aria-hidden="true" on:click={() => !isUploading && (showModal = false)}>
-          <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
-        </div>
-        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+
+  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
+  <dialog
+    bind:this={dialog}
+    on:close={() => (showModal = false)}
+    on:click={(e) => {
+      if (e.target === dialog) dialog.close();
+    }}
+    class="rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:max-w-lg sm:w-full sm:p-6 backdrop:bg-gray-500/75 p-0 m-auto"
+  >
+      <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
           <div>
             <h3 class="text-lg leading-6 font-medium text-gray-900">Submit New Expense</h3>
             <div class="mt-4 space-y-4">
@@ -173,9 +180,7 @@
               {isUploading ? 'Uploading...' : 'Submit'}
             </button>
           </div>
-        </div>
       </div>
-    </div>
-  {/if}
+    </dialog>
 </div>
 
