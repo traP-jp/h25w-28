@@ -2,6 +2,7 @@
   import '../app.css';
   import { page } from '$app/stores';
   import ChannelList from '../components/ChannelList.svelte';
+  import ChannelTimeline from '../components/ChannelTimeline.svelte';
   import type { ChannelNode, FlatChannel, Message } from '../components/types';
 
   const quickLinks = [
@@ -186,8 +187,6 @@
     },
   ];
 
-  let newMessageText = '';
-  let attachedFiles: string[] = [];
   let sidebarOpen = false;
   let currentPath = '/';
   let activeChannel: FlatChannel | undefined;
@@ -203,25 +202,6 @@
       (a, b) =>
         new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
     );
-
-  const handleFileChange = (event: Event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-    attachedFiles = Array.from(target.files || []).map((file) => file.name);
-  };
-
-  const handleMessageSubmit = (event: SubmitEvent) => {
-    event.preventDefault();
-    if (!newMessageText.trim() && attachedFiles.length === 0) {
-      return;
-    }
-    newMessageText = '';
-    attachedFiles = [];
-    const form = event.currentTarget as HTMLFormElement | null;
-    form?.reset?.();
-  };
 </script>
 
 <div class="min-h-screen bg-gray-50">
@@ -313,132 +293,7 @@
 
     <div class="flex flex-1 flex-col gap-6 lg:ml-[18rem]">
       {#if isChannelPath}
-        <section
-          class="flex flex-1 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-lg shadow-gray-900/5"
-        >
-          <header class="border-b border-gray-100 px-6 py-5">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <p
-                  class="text-xs font-semibold uppercase tracking-wide text-indigo-600"
-                >
-                  Channel
-                </p>
-                <h1 class="text-2xl font-bold text-gray-900">
-                  {activeChannel?.name}
-                </h1>
-              </div>
-              <span
-                class="text-xs font-semibold uppercase tracking-wide text-gray-400"
-              >
-                {activeChannel?.description}
-              </span>
-            </div>
-            <p class="mt-2 text-xs text-gray-400">
-              Every channel keeps the last 5 levels of nesting and mirrors the
-              URL.
-            </p>
-          </header>
-
-          <div class="flex flex-1 flex-col px-6 py-6 space-y-6 overflow-y-auto">
-            {#if activeMessages.length === 0}
-              <p class="text-sm text-gray-500 italic">
-                まだメッセージがありません。
-              </p>
-            {:else}
-              <ul class="space-y-5">
-                {#each activeMessages as message}
-                  <li
-                    class="space-y-2 border-b border-gray-100 pb-4 last:border-none last:pb-0"
-                  >
-                    <div
-                      class="flex items-center justify-between text-xs text-gray-400"
-                    >
-                      <span>{message.author}</span>
-                      <span>
-                        {new Date(message.createdAt).toLocaleString('ja-JP', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })}
-                      </span>
-                    </div>
-                    <p class="text-sm text-gray-900 whitespace-pre-line">
-                      {message.content}
-                    </p>
-                    {#if message.attachments?.length}
-                      <div class="flex flex-wrap gap-3">
-                        {#each message.attachments as attachment}
-                          <figure
-                            class="flex flex-col gap-1 text-[11px] text-gray-500"
-                          >
-                            <img
-                              src={attachment.thumbnailUrl}
-                              alt={attachment.label}
-                              class="h-20 w-20 rounded-lg border border-gray-200 object-cover"
-                              loading="lazy"
-                            />
-                            <figcaption class="truncate">
-                              {attachment.label}
-                            </figcaption>
-                          </figure>
-                        {/each}
-                      </div>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            {/if}
-          </div>
-
-          <form
-            class="border-t border-gray-100 px-6 py-5 space-y-4"
-            on:submit={handleMessageSubmit}
-          >
-            <div class="space-y-2">
-              <label
-                for="new-message"
-                class="text-sm font-semibold text-gray-700"
-                >Post a new message</label
-              >
-              <textarea
-                id="new-message"
-                bind:value={newMessageText}
-                rows="3"
-                placeholder="Share a text update or attach an image (max 10 images)."
-                class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-              ></textarea>
-            </div>
-            <div class="space-y-2 text-xs text-gray-500">
-              <label for="message-images" class="font-semibold text-gray-600"
-                >Images</label
-              >
-              <input
-                id="message-images"
-                type="file"
-                accept="image/*"
-                multiple
-                on:change={handleFileChange}
-                class="block w-full text-xs text-gray-500 file:rounded-full file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-indigo-700"
-              />
-              {#if attachedFiles.length}
-                <p class="text-[11px] text-gray-400">
-                  Attached: {attachedFiles.join(', ')}
-                </p>
-              {/if}
-            </div>
-            <div
-              class="flex items-center justify-between text-xs text-gray-400"
-            >
-              <span>20MB per image · up to 10 attachments</span>
-              <button
-                type="submit"
-                class="inline-flex items-center rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-              >
-                Post
-              </button>
-            </div>
-          </form>
-        </section>
+        <ChannelTimeline channel={activeChannel} messages={activeMessages} />
       {:else}
         <main class="flex-1">
           <slot />
