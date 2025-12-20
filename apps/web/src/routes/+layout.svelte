@@ -27,31 +27,31 @@
     {
       id: 'general',
       name: 'general',
-      path: '/general',
+      path: '/channels/general',
       description: 'Announcements that every contributor should read',
       children: [
         {
           id: 'general-engineering',
           name: 'engineering',
-          path: '/general/engineering',
+          path: '/channels/general/engineering',
           description: 'Roadmaps, RFCs, and team syncs',
           children: [
             {
               id: 'general-engineering-backend',
               name: 'backend',
-              path: '/general/engineering/backend',
+              path: '/channels/general/engineering/backend',
               description: 'API, data, infra coordination',
               children: [
                 {
                   id: 'general-engineering-backend-api',
                   name: 'api-design',
-                  path: '/general/engineering/backend/api-design',
+                  path: '/channels/general/engineering/backend/api-design',
                   description: 'Schema reviews and contract design',
                   children: [
                     {
                       id: 'general-engineering-backend-api-graphql',
                       name: 'graphql-spec',
-                      path: '/general/engineering/backend/api-design/graphql-spec',
+                      path: '/channels/general/engineering/backend/api-design/graphql-spec',
                       description: 'GraphQL schema and federation models',
                     },
                   ],
@@ -59,7 +59,7 @@
                 {
                   id: 'general-engineering-backend-database',
                   name: 'database',
-                  path: '/general/engineering/backend/database',
+                  path: '/channels/general/engineering/backend/database',
                   description: 'Postgres, indexing, migration notes',
                 },
               ],
@@ -67,7 +67,7 @@
             {
               id: 'general-engineering-frontend',
               name: 'frontend',
-              path: '/general/engineering/frontend',
+              path: '/channels/general/engineering/frontend',
               description: 'Client-side UI and experience',
             },
           ],
@@ -75,7 +75,7 @@
         {
           id: 'general-marketing',
           name: 'marketing',
-          path: '/general/marketing',
+          path: '/channels/general/marketing',
           description: 'Campaigns, community, and updates',
         },
       ],
@@ -83,19 +83,19 @@
     {
       id: 'projects',
       name: 'projects',
-      path: '/projects',
+      path: '/channels/projects',
       description: 'Cross-team project rooms',
       children: [
         {
           id: 'projects-vision',
           name: 'vision',
-          path: '/projects/vision',
+          path: '/channels/projects/vision',
           description: 'Strategy discussions',
         },
         {
           id: 'projects-hackathon',
           name: 'hackathon',
-          path: '/projects/hackathon',
+          path: '/channels/projects/hackathon',
           description: 'Iteration logs and demos',
         },
       ],
@@ -133,7 +133,7 @@
   const allMessages: Message[] = [
     {
       id: 'msg-01',
-      channelPath: '/general',
+      channelPath: '/channels/general',
       author: 'Maya',
       content:
         'Welcome to Proxima! Please keep this space for high level updates.',
@@ -141,7 +141,7 @@
     },
     {
       id: 'msg-02',
-      channelPath: '/general/engineering/backend',
+      channelPath: '/channels/general/engineering/backend',
       author: 'Koji',
       content:
         'Backend retro tomorrow.\nUpdate: we will keep the GraphQL schema stable for the next two weeks.',
@@ -157,14 +157,15 @@
     },
     {
       id: 'msg-03',
-      channelPath: '/general/engineering/backend/api-design',
+      channelPath: '/channels/general/engineering/backend/api-design',
       author: 'Sora',
       content: 'API design doc is in the thread. Please add comments by EOD.',
       createdAt: '2025-12-21T04:15:00Z',
     },
     {
       id: 'msg-04',
-      channelPath: '/general/engineering/backend/api-design/graphql-spec',
+      channelPath:
+        '/channels/general/engineering/backend/api-design/graphql-spec',
       author: 'Rina',
       content:
         'Federation key strategy proposal attached. Geo data will be stored via Geohash 7.',
@@ -180,7 +181,7 @@
     },
     {
       id: 'msg-05',
-      channelPath: '/projects/hackathon',
+      channelPath: '/channels/projects/hackathon',
       author: 'Yui',
       content: 'Checkout the new thread for the photosharing pilot.',
       createdAt: '2025-12-21T09:10:00Z',
