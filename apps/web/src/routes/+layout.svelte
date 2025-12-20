@@ -1,36 +1,7 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/stores';
-
-  type ChannelNode = {
-    id: string;
-    name: string;
-    path: string;
-    description?: string;
-    children?: ChannelNode[];
-  };
-
-  type FlatChannel = ChannelNode & {
-    depth: number;
-    normalizedPath: string;
-    parentId?: string;
-    hasChildren: boolean;
-  };
-
-  type Attachment = {
-    id: string;
-    label: string;
-    thumbnailUrl: string;
-  };
-
-  type Message = {
-    id: string;
-    channelPath: string;
-    author: string;
-    content: string;
-    createdAt: string;
-    attachments?: Attachment[];
-  };
+  import type { ChannelNode, FlatChannel, Message } from '../components/types';
 
   const quickLinks = [
     { name: 'Dashboard', path: '/' },
