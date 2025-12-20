@@ -15,6 +15,8 @@ import { User, Group, GroupMembership, GroupRole } from './entities';
 // Database table interfaces
 interface UsersTable {
   id: string;
+  name: string;
+  email: string;
   username: string;
   display_name: string | null;
   avatar_url: string | null;
