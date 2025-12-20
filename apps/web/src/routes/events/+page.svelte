@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { graphql } from '$houdini';
+  import { graphql, CachePolicy } from '$houdini';
   import type { PageData } from './$houdini';
 
   export let data: PageData;
@@ -44,7 +44,7 @@
       });
       showModal = false;
       newEvent = { title: '', description: '', startDate: '', endDate: '', location: '', isOpenParticipation: false };
-      await EventsPage.fetch();
+      await EventsPage.fetch({ policy: CachePolicy.NetworkOnly });
     } catch (e) {
       console.error(e);
       alert('Failed to create event');

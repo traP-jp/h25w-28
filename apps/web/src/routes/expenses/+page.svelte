@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { graphql } from '$houdini';
+  import { graphql, CachePolicy } from '$houdini';
   import type { PageData } from './$houdini';
 
   export let data: PageData;
@@ -83,7 +83,7 @@
       showModal = false;
       newExpense = { title: '', amount: 0, description: '', eventId: '' };
       selectedFile = null;
-      await ExpensesPage.fetch();
+      await ExpensesPage.fetch({ policy: CachePolicy.NetworkOnly });
     } catch (e) {
       console.error(e);
       alert('Failed to create expense');
