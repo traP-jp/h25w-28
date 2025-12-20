@@ -28,6 +28,9 @@ export class CreateEventInput {
 
   @Field(() => [ID], { nullable: true })
   invitedGroupIds?: string[];
+
+  @Field(() => [ID], { nullable: true })
+  participantIds?: string[];
 }
 
 @InputType()

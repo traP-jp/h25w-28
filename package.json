@@ -8,7 +8,7 @@
     "lint": "nx lint",
     "dev:subgraphs": "pnpm --filter @federation/users --filter @federation/authz --filter @federation/posts --filter @federation/events --filter @federation/expenses --filter @federation/albums --parallel dev",
     "dev:gateway": "pnpm --filter @federation/gateway dev",
-    "compose": "rover supergraph compose --config supergraph/rover.yaml 2>/dev/null > supergraph/supergraph.graphql",
+    "compose": "rover supergraph compose --config supergraph/rover.yaml > supergraph/supergraph.graphql",
     "migrate:all": "pnpm --filter @federation/users --filter @federation/events --filter @federation/expenses --filter @federation/albums migrate"
   },
   "devDependencies": {

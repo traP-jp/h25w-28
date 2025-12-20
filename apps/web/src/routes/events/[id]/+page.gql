@@ -1,0 +1,24 @@
+query EventDetail($id: ID!) {
+  event(id: $id) {
+    id
+    title
+    description
+    startDate
+    endDate
+    location
+    isOpenParticipation
+    organizer {
+      displayName
+      username
+    }
+    organizerGroup {
+      name
+    }
+    participants {
+      user {
+        displayName
+        username
+      }
+    }
+  }
+}

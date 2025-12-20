@@ -69,6 +69,7 @@ input CreateEventInput
   isOpenParticipation: Boolean! = false
   organizerGroupId: ID
   invitedGroupIds: [ID!]
+  participantIds: [ID!]
 }
 
 input CreateExpenseInput
