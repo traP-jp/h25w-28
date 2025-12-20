@@ -1,0 +1,17 @@
+query ExpensesPage {
+  expenses {
+    id
+    title
+    description
+    amount
+    status
+    submittedBy {
+      displayName
+    }
+    createdAt
+    event {
+      title
+    }
+  }
+}
+

@@ -1,0 +1,15 @@
+query GroupsPage {
+  groups {
+    id
+    name
+    description
+    members {
+      user {
+        displayName
+        username
+      }
+      role
+    }
+  }
+}
+

@@ -1,0 +1,13 @@
+query AlbumsPage {
+  albums {
+    id
+    title
+    description
+    photoCount
+    createdAt
+    event {
+      title
+    }
+  }
+}
+

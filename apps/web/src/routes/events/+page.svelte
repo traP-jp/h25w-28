@@ -1,0 +1,156 @@
+<script lang="ts">
+  import { graphql } from '$houdini';
+  import type { PageData } from './$houdini';
+
+  export let data: PageData;
+  $: ({ EventsPage } = data);
+
+  const createEventMutation = graphql(`
+    mutation CreateEventOnPage($input: CreateEventInput!) {
+      createEvent(input: $input) {
+        id
+        title
+      }
+    }
+  `);
+
+  let showModal = false;
+  let newEvent = {
+    title: '',
+    description: '',
+    startDate: '',
+    endDate: '',
+    location: '',
+    isOpenParticipation: false
+  };
+
+  function formatDate(dateStr: any) {
+    if (!dateStr) return '';
+    return new Date(dateStr).toLocaleString();
+  }
+
+  async function handleCreateEvent() {
+    try {
+      await createEventMutation.mutate({
+        input: {
+          ...newEvent,
+          startDate: new Date(newEvent.startDate).toISOString(),
+          endDate: new Date(newEvent.endDate).toISOString()
+        }
+      });
+      showModal = false;
+      newEvent = { title: '', description: '', startDate: '', endDate: '', location: '', isOpenParticipation: false };
+      await EventsPage.fetch();
+    } catch (e) {
+      console.error(e);
+      alert('Failed to create event');
+    }
+  }
+</script>
+
+<div class="space-y-6">
+  <div class="flex justify-between items-center">
+    <h1 class="text-3xl font-bold text-gray-900">Events</h1>
+    <button 
+      on:click={() => showModal = true}
+      class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+    >
+      Create Event
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    {#each $EventsPage.data?.events || [] as event}
+      <div class="bg-white shadow rounded-lg overflow-hidden flex flex-col">
+        <div class="px-6 py-5 flex-1">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-lg font-medium text-gray-900">{event.title}</h3>
+              <p class="text-sm text-gray-500">
+                by {event.organizer.displayName || event.organizer.username}
+                {#if event.organizerGroup}
+                  ({event.organizerGroup.name})
+                {/if}
+              </p>
+            </div>
+          </div>
+          <div class="mt-4 space-y-2">
+            <div class="flex items-center text-sm text-gray-500">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              {formatDate(event.startDate)} - {formatDate(event.endDate)}
+            </div>
+            {#if event.location}
+              <div class="flex items-center text-sm text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                {event.location}
+              </div>
+            {/if}
+          </div>
+          <p class="mt-4 text-sm text-gray-700 line-clamp-3">{event.description || 'No description'}</p>
+        </div>
+        <div class="bg-gray-50 px-6 py-3 flex justify-between items-center">
+          <span class="text-xs text-gray-500">{event.participants.length} participants</span>
+          <a href="/events/{event.id}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Details &rarr;</a>
+        </div>
+      </div>
+    {:else}
+      <div class="col-span-full py-12 text-center bg-white shadow rounded-lg">
+        <p class="text-gray-500">No events found.</p>
+      </div>
+    {/each}
+  </div>
+
+  {#if showModal}
+    <div class="fixed z-10 inset-0 overflow-y-auto">
+      <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity" aria-hidden="true" on:click={() => showModal = false}>
+          <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+        </div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+          <div>
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Create New Event</h3>
+            <div class="mt-4 space-y-4">
+              <div>
+                <label for="title" class="block text-sm font-medium text-gray-700">Title</label>
+                <input type="text" id="title" bind:value={newEvent.title} class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+              </div>
+              <div>
+                <label for="desc" class="block text-sm font-medium text-gray-700">Description</label>
+                <textarea id="desc" bind:value={newEvent.description} rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label for="start" class="block text-sm font-medium text-gray-700">Start Date</label>
+                  <input type="datetime-local" id="start" bind:value={newEvent.startDate} class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                </div>
+                <div>
+                  <label for="end" class="block text-sm font-medium text-gray-700">End Date</label>
+                  <input type="datetime-local" id="end" bind:value={newEvent.endDate} class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                </div>
+              </div>
+              <div>
+                <label for="loc" class="block text-sm font-medium text-gray-700">Location</label>
+                <input type="text" id="loc" bind:value={newEvent.location} class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+              </div>
+              <div class="flex items-center">
+                <input type="checkbox" id="open" bind:checked={newEvent.isOpenParticipation} class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" />
+                <label for="open" class="ml-2 block text-sm text-gray-900">Open Participation</label>
+              </div>
+            </div>
+          </div>
+          <div class="mt-5 sm:mt-6 flex space-x-3">
+            <button on:click={() => showModal = false} class="flex-1 inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:text-sm">Cancel</button>
+            <button on:click={handleCreateEvent} class="flex-1 inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 sm:text-sm">Create</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {/if}
+</div>
+

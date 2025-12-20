@@ -1,7 +1,38 @@
-query Users {
-  users {
+query DashboardData {
+  me {
     id
-    name
-    email
+    username
+    displayName
+    avatarUrl
+    groups {
+      id
+      group {
+        id
+        name
+      }
+      role
+    }
+  }
+  myEvents {
+    id
+    title
+    startDate
+    location
+    organizer {
+      displayName
+    }
+  }
+  myExpenses {
+    id
+    title
+    amount
+    status
+    createdAt
+  }
+  albums {
+    id
+    title
+    photoCount
+    createdAt
   }
 }

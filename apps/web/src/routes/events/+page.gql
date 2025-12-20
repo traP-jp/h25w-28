@@ -1,0 +1,23 @@
+query EventsPage {
+  events {
+    id
+    title
+    description
+    startDate
+    endDate
+    location
+    organizer {
+      displayName
+      username
+    }
+    organizerGroup {
+      name
+    }
+    participants {
+      user {
+        displayName
+      }
+    }
+  }
+}
+
