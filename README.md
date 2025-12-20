@@ -1,13 +1,13 @@
 # GraphQL Federation Monorepo
 
-**Commit Hash: `2175f4b`**
+**Commit Hash: `1f67e0d`**
 
 Apollo Federation 2 を使用した GraphQL モノレポプロジェクト。NestJS (code-first) で実装されたマイクロサービスアーキテクチャを採用し、Hive Gateway を通じて統合された GraphQL API を提供します。
 
 ## 🏗️ アーキテクチャ概要
 
 - **Gateway**: Hive Gateway (Federation 2 対応)
-- **Subgraphs**: NestJS + Apollo Subgraph (users, posts, authz)
+- **Subgraphs**: NestJS + Apollo Subgraph (users, posts, authz, events, expenses, albums)
 - **Frontend**: SvelteKit + Houdini (型安全な GraphQL クライアント)
 - **Database**: MySQL + Kysely (クエリビルダー)
 - **Build Tool**: Nx + pnpm (モノレポ管理)
@@ -26,7 +26,14 @@ Apollo Federation 2 を使用した GraphQL モノレポプロジェクト。Nes
             ┌───────▼──┐ ┌▼────▼┐ ┌▼────▼┐
             │  Users  │ │ Posts │ │ Authz │
             │(Port:4001)│(Port:4002)│(Port:4003)│
-            └──────────┘ └──────┘ └──────┘
+            └─────┬────┘ └──────┘ └──────┘
+                  │
+            ┌─────┼─────┐
+            │     │     │
+        ┌───▼──┐ ┌▼──┐ ┌▼──┐
+        │Events│ │Exp│ │Alb│
+        │(4004)│ │(405)│ │(406)│
+        └──────┘ └────┘ └────┘
                     │
             ┌───────▼─────┐
             │   MySQL     │
@@ -54,6 +61,26 @@ git checkout 2175f4b  # このREADME時点のコミット
 
 ```bash
 pnpm install
+```
+
+### 2.5. 環境変数の設定
+
+プロジェクトルートに `.env` ファイルを作成し、以下の環境変数を設定してください：
+
+```bash
+# Database
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=federation
+DB_USER=root
+DB_PASSWORD=password
+
+# S3/MinIO Configuration (イベントシステム用)
+S3_ENDPOINT=http://localhost:9000
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=minioadmin
+S3_SECRET_ACCESS_KEY=minioadmin
+S3_BUCKET=federation-bucket
 ```
 
 ### 3. 開発環境の起動
@@ -92,6 +119,9 @@ pnpm exec nx run @federation/web:dev       # http://localhost:5173
 - **Users Subgraph**: http://localhost:4001/graphql
 - **Posts Subgraph**: http://localhost:4002/graphql
 - **Authz Subgraph**: http://localhost:4003/graphql
+- **Events Subgraph**: http://localhost:4004/graphql
+- **Expenses Subgraph**: http://localhost:4005/graphql
+- **Albums Subgraph**: http://localhost:4006/graphql
 - **Frontend**: http://localhost:5173
 
 ## 🛠️ 開発ワークフロー
@@ -137,13 +167,17 @@ pnpm exec nx g @federation/nx-federation:subgraph inventory --port=4010 --withDb
 │   ├── subgraphs/
 │   │   ├── users/         # ユーザー管理サブグラフ
 │   │   ├── posts/         # 投稿管理サブグラフ
-│   │   └── authz/         # 認可サブグラフ
+│   │   ├── authz/         # 認可サブグラフ
+│   │   ├── events/        # イベント管理サブグラフ
+│   │   ├── expenses/      # 経費精算サブグラフ
+│   │   └── albums/        # アルバム・写真管理サブグラフ
 │   └── web/               # SvelteKit フロントエンド
 ├── libs/
 │   ├── auth/              # 認証・認可ライブラリ
 │   ├── dataloaders/       # DataLoader ユーティリティ
 │   ├── db/                # データベース接続・マイグレーション
-│   └── graphql/           # GraphQL 共通ユーティリティ
+│   ├── graphql/           # GraphQL 共通ユーティリティ
+│   └── s3/                # S3/MinIO 統合ライブラリ
 ├── supergraph/            # Federation 設定・合成スキーマ
 ├── tools/                 # Nx プラグイン・ジェネレーター
 └── docker-compose.yml     # 開発環境設定
@@ -198,10 +232,10 @@ pnpm exec nx run @federation/users:migrate
 
 ## 📝 コミット情報
 
-この README はコミット `2175f4b` 時点のプロジェクト状態を反映しています。
+この README はコミット `1f67e0d` 時点のプロジェクト状態を反映しています。
 
 ```bash
-git checkout 2175f4b
+git checkout 1f67e0d
 ```
 
 ---
@@ -210,5 +244,6 @@ git checkout 2175f4b
 - **Backend**: NestJS, Apollo Federation 2, GraphQL
 - **Frontend**: SvelteKit, Houdini, TypeScript
 - **Database**: MySQL, Kysely
+- **Storage**: MinIO (S3互換), Sharp (画像処理)
 - **Infrastructure**: Docker, Nx, pnpm
 - **Gateway**: @graphql-hive/gateway
