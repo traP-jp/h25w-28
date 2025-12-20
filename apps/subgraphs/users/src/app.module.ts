@@ -15,8 +15,6 @@ import { User, Group, GroupMembership, GroupRole } from './entities';
 // Database table interfaces
 interface UsersTable {
   id: string;
-  name: string;
-  email: string;
   username: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -62,7 +60,7 @@ interface UsersDatabase {
               .selectAll()
               .where('id', 'in', ids as string[])
               .execute();
-            
+
             // Auto-create missing users
             const results = await Promise.all(ids.map(async id => {
               let row = rows.find(u => u.id === id);
@@ -71,15 +69,13 @@ interface UsersDatabase {
                 const now = new Date();
                 await db.insertInto('users').values({
                   id,
-                  name: id,
-                  email: `${id}@local`,
                   username: id,
                   display_name: id,
                   avatar_url: null,
                   created_at: now,
                   updated_at: now,
                 }).execute();
-                
+
                 row = await db
                   .selectFrom('users')
                   .selectAll()
@@ -188,4 +184,4 @@ interface UsersDatabase {
     RolesGuard,
   ],
 })
-export class AppModule {}
+export class AppModule { }

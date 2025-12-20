@@ -52,6 +52,9 @@ export class GroupResolver {
       throw new Error('Not authenticated');
     }
 
+    // Ensure user exists (triggers auto-creation if needed)
+    await context.loaders.usersById.load(auth.userId);
+
     const id = crypto.randomUUID();
     const now = new Date();
 
@@ -164,6 +167,9 @@ export class GroupResolver {
     if (!membership) {
       throw new Error('Not authorized: must be group admin');
     }
+
+    // Ensure user exists (triggers auto-creation if needed)
+    await context.loaders.usersById.load(input.userId);
 
     const id = crypto.randomUUID();
     const now = new Date();
@@ -279,7 +285,7 @@ export class GroupResolver {
   @ResolveReference()
   async resolveReference(
     reference: { id: string },
-    @Context() context: GraphQLContext
+    context: GraphQLContext
   ): Promise<Group> {
     return context.loaders.groupsById.load(reference.id);
   }

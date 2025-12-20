@@ -400,7 +400,7 @@ export class ExpenseResolver {
   @ResolveReference()
   async resolveReference(
     reference: { id: string },
-    @Context() context: GraphQLContext
+    context: GraphQLContext
   ): Promise<Expense> {
     return context.loaders.expensesById.load(reference.id);
   }
