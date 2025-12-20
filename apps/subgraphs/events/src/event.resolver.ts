@@ -4,20 +4,20 @@
 import { Resolver, Query, Mutation, ResolveReference, ResolveField, Parent, Context, Args, ID } from '@nestjs/graphql';
 import { AuthContext } from '@federation/auth';
 import DataLoader from 'dataloader';
-import { 
-  Event, 
-  EventInvitation, 
-  EventParticipation, 
-  User, 
+import {
+  Event,
+  EventInvitation,
+  EventParticipation,
+  User,
   Group,
   InvitationStatus,
-  ParticipationSource 
+  ParticipationSource
 } from './entities';
-import { 
-  CreateEventInput, 
-  UpdateEventInput, 
+import {
+  CreateEventInput,
+  UpdateEventInput,
   InviteToEventInput,
-  InviteGroupToEventInput 
+  InviteGroupToEventInput
 } from './inputs';
 
 interface GraphQLContext {
@@ -56,7 +56,7 @@ export class EventResolver {
   async myEvents(@Context() context: GraphQLContext): Promise<Event[]> {
     const { auth, db } = context;
     if (!auth.userId) return [];
-    
+
     // Get events where user is participant
     const rows = await db
       .selectFrom('events')
@@ -229,7 +229,7 @@ export class EventResolver {
       .execute();
 
     const uniqueUserIds = [...new Set(members.map((m: any) => m.user_id))];
-    
+
     if (uniqueUserIds.length === 0) {
       return [];
     }
@@ -394,7 +394,11 @@ export class EventResolver {
 
   @ResolveField(() => User)
   organizer(@Parent() event: Event & { organizerId?: string }): User {
-    return { id: event.organizerId || event.organizer?.id } as User;
+    const id = event.organizerId || event.organizer?.id;
+    if (!id) {
+      throw new Error(`Event ${event.id} has no organizer ID`);
+    }
+    return { id } as User;
   }
 
   @ResolveField(() => Group, { nullable: true })

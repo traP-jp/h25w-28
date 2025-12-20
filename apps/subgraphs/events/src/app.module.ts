@@ -65,15 +65,19 @@ interface EventsDatabase {
             return eventIds.map(eventId =>
               rows
                 .filter((i: any) => i.event_id === eventId)
-                .map((i: any) => ({
-                  id: i.id,
-                  event: { id: i.event_id } as Event,
-                  invitee: { id: i.invitee_id } as User,
-                  invitedBy: { id: i.invited_by_id } as User,
-                  status: i.status as InvitationStatus,
-                  invitedAt: i.invited_at,
-                  respondedAt: i.responded_at,
-                } as EventInvitation))
+                .map((i: any) => {
+                  if (!i.invitee_id) throw new Error(`Invitation ${i.id} has no invitee_id`);
+                  if (!i.invited_by_id) throw new Error(`Invitation ${i.id} has no invited_by_id`);
+                  return {
+                    id: i.id,
+                    event: { id: i.event_id } as Event,
+                    invitee: { id: i.invitee_id } as User,
+                    invitedBy: { id: i.invited_by_id } as User,
+                    status: i.status as InvitationStatus,
+                    invitedAt: i.invited_at,
+                    respondedAt: i.responded_at,
+                  } as EventInvitation;
+                })
             );
           }),
 
@@ -86,13 +90,16 @@ interface EventsDatabase {
             return eventIds.map(eventId =>
               rows
                 .filter((p: any) => p.event_id === eventId)
-                .map((p: any) => ({
-                  id: p.id,
-                  event: { id: p.event_id } as Event,
-                  user: { id: p.user_id } as User,
-                  joinedAt: p.joined_at,
-                  source: p.source as ParticipationSource,
-                } as EventParticipation))
+                .map((p: any) => {
+                  if (!p.user_id) throw new Error(`Participant ${p.id} has no user_id`);
+                  return {
+                    id: p.id,
+                    event: { id: p.event_id } as Event,
+                    user: { id: p.user_id } as User,
+                    joinedAt: p.joined_at,
+                    source: p.source as ParticipationSource,
+                  } as EventParticipation;
+                })
             );
           }),
 
@@ -133,4 +140,4 @@ interface EventsDatabase {
     RolesGuard,
   ],
 })
-export class AppModule {}
+export class AppModule { }
