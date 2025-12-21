@@ -1,9 +1,14 @@
 <script lang="ts">
+  import { createEventDispatcher } from 'svelte';
   import type { FlatChannel, Message } from './types';
   import MessageComposer from './MessageComposer.svelte';
 
   export let channel: FlatChannel | undefined;
   export let messages: Message[] = [];
+
+  const dispatch = createEventDispatcher<{
+    post: { content: string };
+  }>();
 </script>
 
 <section
@@ -46,7 +51,9 @@
             <div
               class="flex items-center justify-between text-xs text-gray-400"
             >
-              <span>{message.author}</span>
+              <span
+                >{message.author.displayName ?? message.author.username}</span
+              >
               <span>
                 {new Date(message.createdAt).toLocaleString('ja-JP', {
                   dateStyle: 'medium',
@@ -63,11 +70,15 @@
                   <figure class="flex flex-col gap-1 text-[11px] text-gray-500">
                     <img
                       src={attachment.thumbnailUrl}
-                      alt={attachment.label}
+                      alt={attachment.label ??
+                        attachment.imageKey ??
+                        'attachment'}
                       class="h-20 w-20 rounded-lg border border-gray-200 object-cover"
                       loading="lazy"
                     />
-                    <figcaption class="truncate">{attachment.label}</figcaption>
+                    <figcaption class="truncate">
+                      {attachment.label ?? attachment.imageKey ?? 'attachment'}
+                    </figcaption>
                   </figure>
                 {/each}
               </div>
@@ -78,5 +89,5 @@
     {/if}
   </div>
 
-  <MessageComposer />
+  <MessageComposer on:submit={(e) => dispatch('post', e.detail)} />
 </section>

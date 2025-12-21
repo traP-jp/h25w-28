@@ -1,4 +1,10 @@
 <script lang="ts">
+  import { createEventDispatcher } from 'svelte';
+
+  const dispatch = createEventDispatcher<{
+    submit: { content: string };
+  }>();
+
   let messageText = '';
   let attachedFiles: string[] = [];
 
@@ -15,6 +21,7 @@
     if (!messageText.trim() && attachedFiles.length === 0) {
       return;
     }
+    dispatch('submit', { content: messageText });
     messageText = '';
     attachedFiles = [];
     const form = event.currentTarget as HTMLFormElement | null;

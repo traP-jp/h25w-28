@@ -1,0 +1,45 @@
+query ChannelPage($channel: String = "general") {
+  channelByPath(path: $channel) {
+    id
+    name
+    description
+    path
+    depth
+    messageCount
+    lastActivity
+    parentChannel {
+      id
+      name
+      path
+    }
+    childChannels {
+      id
+      name
+      path
+      depth
+    }
+    messages(first: 25, orderBy: CREATED_AT_ASC) {
+      edges {
+        cursor
+        node {
+          id
+          content
+          createdAt
+          author {
+            id
+            displayName
+            username
+          }
+          attachments {
+            id
+            imageKey
+            imageUrl
+            thumbnailUrl
+            mimeType
+            fileSize
+          }
+        }
+      }
+    }
+  }
+}

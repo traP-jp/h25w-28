@@ -116,11 +116,11 @@ const channelByPath = new Map(
   channels.map((channel) => [channel.normalizedPath, channel])
 );
 
-const allMessages: Message[] = [
+const allMessages: (Message & { channelPath: string })[] = [
   {
     id: 'msg-01',
     channelPath: '/channels/general',
-    author: 'Maya',
+    author: { id: 'user-1', username: 'Maya', displayName: 'Maya' },
     content:
       'Welcome to Proxima! Please keep this space for high level updates.',
     createdAt: '2025-12-20T08:30:00Z',
@@ -128,7 +128,7 @@ const allMessages: Message[] = [
   {
     id: 'msg-02',
     channelPath: '/channels/general/engineering/backend',
-    author: 'Koji',
+    author: { id: 'user-2', username: 'Koji', displayName: 'Koji' },
     content:
       'Backend retro tomorrow.\nUpdate: we will keep the GraphQL schema stable for the next two weeks.',
     createdAt: '2025-12-20T11:45:00Z',
@@ -144,7 +144,7 @@ const allMessages: Message[] = [
   {
     id: 'msg-03',
     channelPath: '/channels/general/engineering/backend/api-design',
-    author: 'Sora',
+    author: { id: 'user-3', username: 'Sora', displayName: 'Sora' },
     content: 'API design doc is in the thread. Please add comments by EOD.',
     createdAt: '2025-12-21T04:15:00Z',
   },
@@ -152,7 +152,7 @@ const allMessages: Message[] = [
     id: 'msg-04',
     channelPath:
       '/channels/general/engineering/backend/api-design/graphql-spec',
-    author: 'Rina',
+    author: { id: 'user-4', username: 'Rina', displayName: 'Rina' },
     content:
       'Federation key strategy proposal attached. Geo data will be stored via Geohash 7.',
     createdAt: '2025-12-21T06:40:00Z',
@@ -168,7 +168,7 @@ const allMessages: Message[] = [
   {
     id: 'msg-05',
     channelPath: '/channels/projects/hackathon',
-    author: 'Yui',
+    author: { id: 'user-5', username: 'Yui', displayName: 'Yui' },
     content: 'Checkout the new thread for the photosharing pilot.',
     createdAt: '2025-12-21T09:10:00Z',
   },
