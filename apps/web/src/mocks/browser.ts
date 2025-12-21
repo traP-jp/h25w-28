@@ -15,23 +15,25 @@ export const handlers = [
 
     // ChannelPage Query
     if (query.includes('query ChannelPage')) {
-      let path = variables.channel || '/channels/general';
-      // プレフィックスが抜けている場合の補正
-      if (path !== '/' && !path.startsWith('/')) {
-        path = '/' + path;
+      let path = variables.channel || '';
+      if (!path) {
+        path = '/channels/general';
       }
-      if (path.startsWith('/general')) {
-        path = '/channels' + path;
+
+      // Ensure path starts with /channels if it's not root
+      if (path !== '/' && !path.startsWith('/channels')) {
+        path = '/channels' + (path.startsWith('/') ? '' : '/') + path;
       }
 
       const normalizedPath = normalizePath(path);
       const channel = channelByPath.get(normalizedPath);
-      console.log(
-        'ChannelPage Query Path:',
-        normalizedPath,
-        'Found:',
-        !!channel
-      );
+
+      console.log('ChannelPage Query:', {
+        original: variables.channel,
+        corrected: path,
+        normalized: normalizedPath,
+        found: !!channel,
+      });
 
       if (!channel) {
         return HttpResponse.json({
