@@ -61,6 +61,36 @@ export class MessageResolver {
         return this.messageService.getEdits(message.id);
     }
 
+    @ResolveField(() => Date)
+    createdAt(@Parent() message: Message) {
+        const msg = message as any;
+        return msg.created_at;
+    }
+
+    @ResolveField(() => Date)
+    updatedAt(@Parent() message: Message) {
+        const msg = message as any;
+        return msg.updated_at;
+    }
+
+    @ResolveField(() => Boolean)
+    isEdited(@Parent() message: Message) {
+        const msg = message as any;
+        return !!msg.is_edited;
+    }
+
+    @ResolveField(() => Boolean)
+    isTombstone(@Parent() message: Message) {
+        const msg = message as any;
+        return !!msg.is_tombstone;
+    }
+
+    @ResolveField(() => Date, { nullable: true })
+    editedAt(@Parent() message: Message) {
+        const msg = message as any;
+        return msg.edited_at;
+    }
+
     @ResolveField(() => Boolean)
     async isThreadRoot(@Parent() message: Message) {
         const msg = message as any;

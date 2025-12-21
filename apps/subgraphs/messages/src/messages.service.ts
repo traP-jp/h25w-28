@@ -82,7 +82,7 @@ export class MessagesService {
           }))
         ).execute();
       }
-      return this.findById(messageId);
+      return this.findById(messageId, trx);
     });
 
     if (result) {
@@ -133,7 +133,7 @@ export class MessagesService {
           }))
         ).execute();
       }
-      return this.findById(messageId);
+      return this.findById(messageId, trx);
     });
 
     if (result) {
@@ -165,7 +165,7 @@ export class MessagesService {
         edited_at: now
       }).where('id', '=', id).execute();
 
-      return this.findById(id);
+      return this.findById(id, trx);
     });
 
     if (result) {
@@ -280,8 +280,8 @@ export class MessagesService {
     return { imageUrl, thumbnailUrl };
   }
 
-  async findById(id: string) {
-    return this.db.selectFrom('messages').selectAll().where('id', '=', id).executeTakeFirst();
+  async findById(id: string, trx?: Transaction<MessagesDatabase>) {
+    return (trx || this.db).selectFrom('messages').selectAll().where('id', '=', id).executeTakeFirst();
   }
 
   async getAttachments(messageId: string) {
