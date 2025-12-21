@@ -1,0 +1,57 @@
+name: Docker Push
+
+on:
+    push:
+        branches:
+            - master
+
+jobs:
+    build-and-push:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: gateway
+                      file: apps/gateway/Dockerfile
+                    - name: web
+                      file: apps/web/Dockerfile
+                    - name: subgraph-users
+                      file: apps/subgraphs/users/Dockerfile
+                    - name: subgraph-posts
+                      file: apps/subgraphs/posts/Dockerfile
+                    - name: subgraph-authz
+                      file: apps/subgraphs/authz/Dockerfile
+                    - name: subgraph-events
+                      file: apps/subgraphs/events/Dockerfile
+                    - name: subgraph-expenses
+                      file: apps/subgraphs/expenses/Dockerfile
+                    - name: subgraph-albums
+                      file: apps/subgraphs/albums/Dockerfile
+                    - name: subgraph-messages
+                      file: apps/subgraphs/messages/Dockerfile
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Log in to GHCR
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build and push
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  file: ${{ matrix.file }}
+                  push: true
+                  tags: |
+                      ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ matrix.name }}:latest
+                      ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ matrix.name }}:${{ github.sha }}
