@@ -74,7 +74,6 @@
       await data.ChannelPage.fetch({ policy: CachePolicy.NetworkOnly });
     } catch (e) {
       console.error(e);
-      alert('Failed to post message');
     }
   }
 </script>

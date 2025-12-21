@@ -1,11 +1,9 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/stores';
-  import { onMount } from 'svelte';
-  import { browser } from '$app/environment';
 
-  import type { FlatChannel } from '../components/types';
   import ChannelList from '../components/ChannelList.svelte';
+  import ToastContainer from '../components/ToastContainer.svelte';
   import { normalizePath } from '../data/channels';
 
   const quickLinks = [
@@ -122,3 +120,5 @@
     </div>
   </div>
 </div>
+
+<ToastContainer />
