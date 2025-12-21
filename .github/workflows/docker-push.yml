@@ -53,5 +53,5 @@ jobs:
                   file: ${{ matrix.file }}
                   push: true
                   tags: |
-                      ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ matrix.name }}:latest
-                      ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ matrix.name }}:${{ github.sha }}
+                      ghcr.io/trap-jp/${{ github.event.repository.name }}/${{ matrix.name }}:latest
+                      ghcr.io/trap-jp/${{ github.event.repository.name }}/${{ matrix.name }}:${{ github.sha }}
