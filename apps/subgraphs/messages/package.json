@@ -8,8 +8,20 @@
     "migrate": "ts-node src/scripts/migrate.ts"
   },
   "dependencies": {
+    "@graphql-tools/schema": "10.0.30",
     "@nestjs/event-emitter": "^3.0.1",
+    "@nestjs/platform-ws": "11.1.9",
+    "graphql-sse": "2.6.0",
+    "graphql-subscriptions": "3.0.0",
+    "graphql-ws": "6.0.6",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "uuid": "13.0.0",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/uuid": "11.0.0",
+    "@types/ws": "8.18.1"
   }
 }
