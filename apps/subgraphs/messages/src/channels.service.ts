@@ -1,11 +1,16 @@
-import { Inject, Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { MessagesDatabase } from './db/types';
 import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class ChannelsService {
-  constructor(@Inject('DB') private db: Kysely<MessagesDatabase>) { }
+  constructor(@Inject('DB') private db: Kysely<MessagesDatabase>) {}
 
   async createChannel(input: {
     name: string;
@@ -20,7 +25,7 @@ export class ChannelsService {
     }
 
     let depth = 0;
-    let path = name;
+    let path = `/${name}`;
 
     if (parentId) {
       const parent = await this.db
@@ -29,42 +34,59 @@ export class ChannelsService {
         .where('id', '=', parentId)
         .executeTakeFirst();
       if (!parent) throw new BadRequestException('Parent channel not found');
-      if (parent.depth >= 4) throw new BadRequestException('Max channel depth exceeded');
+      if (parent.depth >= 4)
+        throw new BadRequestException('Max channel depth exceeded');
 
       depth = parent.depth + 1;
       path = `${parent.path}/${name}`;
     }
 
     // Check duplicate
-    let uniqueCheck = this.db.selectFrom('channels').selectAll().where('name', '=', name);
+    let uniqueCheck = this.db
+      .selectFrom('channels')
+      .selectAll()
+      .where('name', '=', name);
     if (parentId) {
       uniqueCheck = uniqueCheck.where('parent_id', '=', parentId);
     } else {
       uniqueCheck = uniqueCheck.where('parent_id', 'is', null);
     }
     const existing = await uniqueCheck.executeTakeFirst();
-    if (existing) throw new BadRequestException('Channel name already exists in this level');
+    if (existing)
+      throw new BadRequestException(
+        'Channel name already exists in this level'
+      );
 
     const id = uuidv4();
-    await this.db.insertInto('channels').values({
-      id,
-      name,
-      description: description || null,
-      parent_id: parentId || null,
-      depth,
-      path,
-      created_by_id: createdById,
-    }).execute();
+    await this.db
+      .insertInto('channels')
+      .values({
+        id,
+        name,
+        description: description || null,
+        parent_id: parentId || null,
+        depth,
+        path,
+        created_by_id: createdById,
+      })
+      .execute();
 
     return this.findById(id);
   }
 
-  async updateChannel(id: string, input: { name?: string; description?: string }) {
+  async updateChannel(
+    id: string,
+    input: { name?: string; description?: string }
+  ) {
     const { name, description } = input;
     if (!name && description === undefined) return this.findById(id);
 
-    await this.db.transaction().execute(async trx => {
-      const channel = await trx.selectFrom('channels').selectAll().where('id', '=', id).executeTakeFirst();
+    await this.db.transaction().execute(async (trx) => {
+      const channel = await trx
+        .selectFrom('channels')
+        .selectAll()
+        .where('id', '=', id)
+        .executeTakeFirst();
       if (!channel) throw new NotFoundException('Channel not found');
 
       const updateData: any = {};
@@ -76,21 +98,29 @@ export class ChannelsService {
         }
 
         // Check duplicate
-        let uniqueCheck = trx.selectFrom('channels').selectAll().where('name', '=', name);
+        let uniqueCheck = trx
+          .selectFrom('channels')
+          .selectAll()
+          .where('name', '=', name);
         if (channel.parent_id) {
           uniqueCheck = uniqueCheck.where('parent_id', '=', channel.parent_id);
         } else {
           uniqueCheck = uniqueCheck.where('parent_id', 'is', null);
         }
         const existing = await uniqueCheck.executeTakeFirst();
-        if (existing) throw new BadRequestException('Channel name already exists in this level');
+        if (existing)
+          throw new BadRequestException(
+            'Channel name already exists in this level'
+          );
 
         updateData.name = name;
 
         // Calculate new path
         const oldPath = channel.path;
-        const parentPath = channel.parent_id ? oldPath.substring(0, oldPath.lastIndexOf('/')) : null;
-        const newPath = parentPath ? `${parentPath}/${name}` : name;
+        const parentPath = channel.parent_id
+          ? oldPath.substring(0, oldPath.lastIndexOf('/'))
+          : '';
+        const newPath = `${parentPath}/${name}`;
 
         updateData.path = newPath;
 
@@ -103,7 +133,7 @@ export class ChannelsService {
         // path: 'A/B' (len 3). oldPath: 'A'. newPath: 'C'.
         // SUBSTRING('A/B', 2) -> '/B'. CONCAT('C', '/B') -> 'C/B'. Correct.
         // oldPath: 'A/old'. newPath: 'A/new'.
-        // descendant: 'A/old/child'. 
+        // descendant: 'A/old/child'.
         // SUBSTRING('A/old/child', length('A/old') + 1) -> '/child'.
         // CONCAT('A/new', '/child'). Correct.
 
@@ -116,7 +146,8 @@ export class ChannelsService {
       }
 
       if (Object.keys(updateData).length > 0) {
-        await trx.updateTable('channels')
+        await trx
+          .updateTable('channels')
           .set(updateData)
           .where('id', '=', id)
           .execute();
@@ -130,12 +161,13 @@ export class ChannelsService {
     const channel = await this.findById(id);
     if (!channel) throw new NotFoundException('Channel not found');
 
-    await this.db.transaction().execute(async trx => {
+    await this.db.transaction().execute(async (trx) => {
       const now = new Date();
 
       // 7. 親をアーカイブしたら子供もアーカイブします
       // path LIKE 'parent/path/%' で子孫を特定
-      const descendants = await trx.selectFrom('channels')
+      const descendants = await trx
+        .selectFrom('channels')
         .selectAll()
         .where('path', 'like', `${channel.path}/%`)
         .where('is_archived', '=', 0)
@@ -144,28 +176,36 @@ export class ChannelsService {
       const channelsToArchive = [channel, ...descendants];
 
       // 4. ちゃんとアーカイブに移動させてほしい (archived_channelsテーブルへ)
-      await trx.insertInto('archived_channels').values(
-        channelsToArchive.map(c => ({
-          id: c.id,
-          name: c.name,
-          description: c.description,
-          parent_id: c.parent_id,
-          depth: c.depth,
-          path: c.path,
-          created_by_id: c.created_by_id,
-          created_at: c.created_at as Date,
-          archived_at: now,
-          archived_by_id: archivedById
-        }))
-      ).execute();
+      await trx
+        .insertInto('archived_channels')
+        .values(
+          channelsToArchive.map((c) => ({
+            id: c.id,
+            name: c.name,
+            description: c.description,
+            parent_id: c.parent_id,
+            depth: c.depth,
+            path: c.path,
+            created_by_id: c.created_by_id,
+            created_at: c.created_at as Date,
+            archived_at: now,
+            archived_by_id: archivedById,
+          }))
+        )
+        .execute();
 
       // 元テーブルのフラグ更新
-      await trx.updateTable('channels')
+      await trx
+        .updateTable('channels')
         .set({
           is_archived: 1,
-          archived_at: now
+          archived_at: now,
         })
-        .where('id', 'in', channelsToArchive.map(c => c.id))
+        .where(
+          'id',
+          'in',
+          channelsToArchive.map((c) => c.id)
+        )
         .execute();
     });
 
@@ -173,10 +213,11 @@ export class ChannelsService {
   }
 
   async unarchiveChannel(id: string) {
-    await this.db.updateTable('channels')
+    await this.db
+      .updateTable('channels')
       .set({
         is_archived: 0,
-        archived_at: null
+        archived_at: null,
       })
       .where('id', '=', id)
       .execute();
@@ -184,14 +225,25 @@ export class ChannelsService {
   }
 
   async findById(id: string) {
-    return this.db.selectFrom('channels').selectAll().where('id', '=', id).executeTakeFirst();
+    return this.db
+      .selectFrom('channels')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
   }
 
   async findByPath(path: string) {
-    return this.db.selectFrom('channels').selectAll().where('path', '=', path).executeTakeFirst();
+    return this.db
+      .selectFrom('channels')
+      .selectAll()
+      .where('path', '=', path)
+      .executeTakeFirst();
   }
 
-  async findByParent(parentId: string | null, includeArchived: boolean = false) {
+  async findByParent(
+    parentId: string | null,
+    includeArchived: boolean = false
+  ) {
     let query = this.db.selectFrom('channels').selectAll();
 
     if (parentId) {
