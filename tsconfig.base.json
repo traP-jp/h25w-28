@@ -38,6 +38,9 @@
       ],
       "@federation/nx-federation": [
         "tools/src/index.ts"
+      ],
+      "@federation/image-processing": [
+        "libs/image-processing/src/index.ts"
       ]
     }
   },

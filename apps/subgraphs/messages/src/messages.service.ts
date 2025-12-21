@@ -2,12 +2,12 @@ import { Inject, Injectable, BadRequestException, NotFoundException, ForbiddenEx
 import { Kysely, Transaction } from 'kysely';
 import { MessagesDatabase } from './db/types';
 import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { generateUploadUrl, getSignedUrl } from '@federation/s3';
+import { generateUploadUrl, generateDownloadUrl } from '@federation/s3';
 import { v4 as uuidv4 } from 'uuid';
 import { ChannelsService } from './channels.service';
 import { processImage, extractAndHashLocation } from '@federation/image-processing';
 import { Readable } from 'stream';
-import { PubSubService } from './pubsub.service';
+import { pubsub, MESSAGE_EVENTS } from './pubsub';
 
 const BUCKET = process.env['S3_BUCKET'] || 'federation-bucket';
 
@@ -16,9 +16,8 @@ export class MessagesService {
   constructor(
     @Inject('DB') private db: Kysely<MessagesDatabase>,
     @Inject('S3') private s3Client: S3Client,
-    private channelsService: ChannelsService,
-    private pubSubService: PubSubService
-  ) {}
+    private channelsService: ChannelsService
+  ) { }
 
   async generateAttachmentUploadUrl(filename: string, contentType: string, fileSize: number) {
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType)) {
@@ -28,7 +27,7 @@ export class MessagesService {
       throw new BadRequestException('File size exceeds 20MB limit');
     }
     const objectKey = `temp/${uuidv4()}-${filename}`;
-    const uploadUrl = await generateUploadUrl({ key: objectKey, contentType, contentLength: fileSize });
+    const uploadUrl = await generateUploadUrl({ key: objectKey, contentType });
     return { uploadUrl, objectKey };
   }
 
@@ -54,7 +53,7 @@ export class MessagesService {
     if (channel.is_archived) throw new BadRequestException('Channel is archived');
 
     // 8. 全部処理できてからインサート
-    const processedAttachments = attachmentKeys?.length 
+    const processedAttachments = attachmentKeys?.length
       ? await Promise.all(attachmentKeys.map(key => this.processImageAttachment(key)))
       : [];
 
@@ -87,7 +86,7 @@ export class MessagesService {
     });
 
     if (result) {
-      this.pubSubService.publishMessagePosted(channelId, result);
+      pubsub.publish(MESSAGE_EVENTS.MESSAGE_POSTED, { channelId, message: result });
     }
     return result;
   }
@@ -100,12 +99,12 @@ export class MessagesService {
     const parent = await this.findById(parentMessageId);
     if (!parent) throw new NotFoundException('Parent message not found');
     if (parent.parent_message_id) throw new BadRequestException('Nested threads not allowed');
-    
+
     const channel = await this.channelsService.findById(parent.channel_id);
     if (channel?.is_archived) throw new BadRequestException('Channel is archived');
 
     // 8. 全部処理できてからインサート
-    const processedAttachments = attachmentKeys?.length 
+    const processedAttachments = attachmentKeys?.length
       ? await Promise.all(attachmentKeys.map(key => this.processImageAttachment(key)))
       : [];
 
@@ -138,7 +137,7 @@ export class MessagesService {
     });
 
     if (result) {
-      this.pubSubService.publishThreadReplyPosted(parent.channel_id, parentMessageId, result);
+      pubsub.publish(MESSAGE_EVENTS.THREAD_REPLY_POSTED, { channelId: parent.channel_id, parentMessageId, message: result });
     }
     return result;
   }
@@ -170,7 +169,7 @@ export class MessagesService {
     });
 
     if (result) {
-      this.pubSubService.publishMessageUpdated(result.channel_id, result);
+      pubsub.publish(MESSAGE_EVENTS.MESSAGE_UPDATED, { channelId: result.channel_id, message: result });
     }
     return result;
   }
@@ -184,7 +183,7 @@ export class MessagesService {
         .select(trx.fn.count('id').as('count'))
         .where('parent_message_id', '=', id)
         .executeTakeFirst();
-      
+
       const hasChildren = Number(replyCount?.count ?? 0) > 0;
       const now = new Date();
 
@@ -195,8 +194,8 @@ export class MessagesService {
           is_tombstone: 1,
           updated_at: now
         }).where('id', '=', id).execute();
-        
-        await this.archiveAttachments(trx, id, now); 
+
+        await this.archiveAttachments(trx, id, now);
         return true;
       }
 
@@ -207,8 +206,8 @@ export class MessagesService {
         parent_message_id: message.parent_message_id,
         author_id: message.author_id,
         content: message.content,
-        was_edited: message.is_edited, 
-        created_at: message.created_at as Date, 
+        was_edited: message.is_edited,
+        created_at: message.created_at as Date,
         deleted_at: now,
         deleted_by_id: deletedById
       }).execute();
@@ -219,7 +218,7 @@ export class MessagesService {
     });
 
     if (result) {
-      this.pubSubService.publishMessageDeleted(message.channel_id, id, message.parent_message_id || undefined);
+      pubsub.publish(MESSAGE_EVENTS.MESSAGE_DELETED, { channelId: message.channel_id, messageId: id, parentMessageId: message.parent_message_id || undefined });
     }
     return result;
   }
@@ -235,7 +234,7 @@ export class MessagesService {
         geohash: a.geohash,
         deleted_at: deletedAt
       }))).execute();
-      
+
       await trx.deleteFrom('message_attachments').where('message_id', '=', messageId).execute();
     }
   }
@@ -252,13 +251,13 @@ export class MessagesService {
     const finalKey = `messages/attachments/${attachmentId}.orig`;
     const thumbKey = `messages/attachments/${attachmentId}.thumb`;
 
-    await this.s3Client.send(new PutObjectCommand({ 
-        Bucket: BUCKET, Key: finalKey, Body: cleanImage, ContentType: mimeType 
+    await this.s3Client.send(new PutObjectCommand({
+      Bucket: BUCKET, Key: finalKey, Body: cleanImage, ContentType: mimeType
     }));
-    await this.s3Client.send(new PutObjectCommand({ 
-        Bucket: BUCKET, Key: thumbKey, Body: thumbnail, ContentType: 'image/webp' 
+    await this.s3Client.send(new PutObjectCommand({
+      Bucket: BUCKET, Key: thumbKey, Body: thumbnail, ContentType: 'image/webp'
     }));
-    
+
     // 5. 終わったら削除してほしい (一時ファイルの削除)
     await this.s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: tempKey }));
 
@@ -275,8 +274,8 @@ export class MessagesService {
 
   async getAttachmentUrls(attachment: any) {
     const [imageUrl, thumbnailUrl] = await Promise.all([
-      getSignedUrl({ key: attachment.image_key }),
-      getSignedUrl({ key: attachment.thumbnail_key })
+      generateDownloadUrl({ key: attachment.image_key }),
+      generateDownloadUrl({ key: attachment.thumbnail_key })
     ]);
     return { imageUrl, thumbnailUrl };
   }
@@ -284,28 +283,28 @@ export class MessagesService {
   async findById(id: string) {
     return this.db.selectFrom('messages').selectAll().where('id', '=', id).executeTakeFirst();
   }
-  
+
   async getAttachments(messageId: string) {
-      const attachments = await this.db.selectFrom('message_attachments').selectAll().where('message_id', '=', messageId).execute();
-      return attachments;
+    const attachments = await this.db.selectFrom('message_attachments').selectAll().where('message_id', '=', messageId).execute();
+    return attachments;
   }
-  
+
   async getMessages(channelId: string, first: number = 20, after?: string, orderBy: 'CREATED_AT_ASC' | 'CREATED_AT_DESC' = 'CREATED_AT_DESC', includeDeleted: boolean = false) {
     let query = this.db.selectFrom('messages')
       .selectAll()
       .where('channel_id', '=', channelId)
       .where('parent_message_id', 'is', null); // Only root messages
-    
+
     // Exclude tombstones by default
     if (!includeDeleted) {
       query = query.where('is_tombstone', '=', 0);
     }
-      
+
     if (after) {
       const decoded = Buffer.from(after, 'base64').toString('ascii');
       const [dateStr, id] = decoded.split('_');
       const date = new Date(dateStr);
-      
+
       if (orderBy === 'CREATED_AT_DESC') {
         query = query.where((eb) => eb.or([
           eb('created_at', '<', date),
@@ -324,15 +323,15 @@ export class MessagesService {
         ]));
       }
     }
-    
+
     query = query.orderBy('created_at', orderBy === 'CREATED_AT_DESC' ? 'desc' : 'asc')
-                 .orderBy('id', orderBy === 'CREATED_AT_DESC' ? 'desc' : 'asc')
-                 .limit(first + 1);
-                 
+      .orderBy('id', orderBy === 'CREATED_AT_DESC' ? 'desc' : 'asc')
+      .limit(first + 1);
+
     const messages = await query.execute();
     const hasNextPage = messages.length > first;
     const edges = hasNextPage ? messages.slice(0, first) : messages;
-    
+
     return {
       edges: edges.map(msg => ({
         node: msg,
@@ -344,13 +343,13 @@ export class MessagesService {
       }
     };
   }
-  
+
   async getReplies(parentId: string) {
-      return this.db.selectFrom('messages').selectAll().where('parent_message_id', '=', parentId).execute();
+    return this.db.selectFrom('messages').selectAll().where('parent_message_id', '=', parentId).execute();
   }
-  
+
   async getEdits(messageId: string) {
-      return this.db.selectFrom('message_edits').selectAll().where('message_id', '=', messageId).execute();
+    return this.db.selectFrom('message_edits').selectAll().where('message_id', '=', messageId).execute();
   }
 
   private async streamToBuffer(stream: Readable): Promise<Buffer> {
