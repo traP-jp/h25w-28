@@ -2,74 +2,76 @@
   import { onMount } from 'svelte';
   import { browser } from '$app/environment';
   import type { FlatChannel } from './types';
+  import { normalizePath } from '../data/channels';
   import { graphql, CachePolicy } from '$houdini';
 
   export let currentPath = '/';
 
   onMount(() => {
-      getAllChannels.fetch();
+    getAllChannels.fetch();
   });
 
   const getAllChannels = graphql(`
     query GetAllChannels {
-        allChannels {
-            id
-            name
-            path
-            depth
-            parentId
-        }
+      allChannels {
+        id
+        name
+        path
+        depth
+        parentId
+      }
     }
   `);
 
   const createChannelMutation = graphql(`
     mutation CreateChannel($input: CreateChannelInput!) {
-        createChannel(input: $input) {
-            id
-            name
-            path
-            depth
-            parentId
-        }
+      createChannel(input: $input) {
+        id
+        name
+        path
+        depth
+        parentId
+      }
     }
   `);
 
   const channelCreatedSubscription = graphql(`
     subscription ChannelCreated {
-        channelCreated {
-            id
-            name
-            path
-            depth
-            parentId
-        }
+      channelCreated {
+        id
+        name
+        path
+        depth
+        parentId
+      }
     }
   `);
 
   let channels: FlatChannel[] = [];
   $: if ($getAllChannels.data) {
-    channels = $getAllChannels.data.allChannels.map(c => ({
-      ...c,
-      normalizedPath: c.path, // Assuming path is already normalized or close enough for now
-      hasChildren: false // specific logic needed if we want to show expanders. Or we do a 2-pass.
-    })).sort((a, b) => a.path.localeCompare(b.path));
-    
-    // Post-process for hasChildren
-    const parentIds = new Set(channels.map(c => c.parentId).filter(Boolean));
-    channels = channels.map(c => ({
+    channels = $getAllChannels.data.allChannels
+      .map((c) => ({
         ...c,
-        hasChildren: parentIds.has(c.id)
+        parentId: c.parentId ?? undefined,
+        normalizedPath: normalizePath(c.path),
+        hasChildren: false, // specific logic needed if we want to show expanders. Or we do a 2-pass.
+      }))
+      .sort((a, b) => a.path.localeCompare(b.path));
+
+    // Post-process for hasChildren
+    const parentIds = new Set(channels.map((c) => c.parentId).filter(Boolean));
+    channels = channels.map((c) => ({
+      ...c,
+      hasChildren: parentIds.has(c.id),
     }));
   }
 
   // Handle subscription
-  $: if (browser) {
-      channelCreatedSubscription.listen(() => {
-          // Invalidate or refetch is simplest. 
-          // Or append manually. Houdini cache might handle this if configured?
-          // For now, let's just refetch to be safe/easy.
-          getAllChannels.fetch({ policy: CachePolicy.NetworkOnly });
-      });
+  $: if (browser && $channelCreatedSubscription.data) {
+    // Invalidate or refetch is simplest.
+    // Or append manually. Houdini cache might handle this if configured?
+    // For now, let's just refetch to be safe/easy.
+    getAllChannels.fetch({ policy: CachePolicy.NetworkOnly });
   }
 
   let expandedChannelIds = new Set<string>();
@@ -123,7 +125,7 @@
   }
   $: parentCandidates = channels.filter((channel) => channel.depth < 4);
   $: selectedParent = selectedParentId
-    ? channels.find(c => c.id === selectedParentId)
+    ? channels.find((c) => c.id === selectedParentId)
     : undefined;
   $: selectedDepth = (selectedParent?.depth ?? -1) + 1;
   $: depthOverflow = selectedDepth > 4;
@@ -180,23 +182,23 @@
     }
 
     try {
-        await createChannelMutation.mutate({
-            input: {
-                name: trimmedName,
-                parentId: selectedParentId || undefined
-            }
-        });
-        
-        // Subscription will pick it up or we refetch implicitly?
-        // createChannelMutation result can be used to update cache if manual.
-        // For now rely on subscription or refetch.
-        getAllChannels.fetch({ policy: CachePolicy.NetworkOnly });
-        
-        newChannelName = '';
-        selectedParentId = '';
-        showModal = false;
+      await createChannelMutation.mutate({
+        input: {
+          name: trimmedName,
+          parentId: selectedParentId || undefined,
+        },
+      });
+
+      // Subscription will pick it up or we refetch implicitly?
+      // createChannelMutation result can be used to update cache if manual.
+      // For now rely on subscription or refetch.
+      getAllChannels.fetch({ policy: CachePolicy.NetworkOnly });
+
+      newChannelName = '';
+      selectedParentId = '';
+      showModal = false;
     } catch (e) {
-        console.error('Failed to create channel', e);
+      console.error('Failed to create channel', e);
     }
   };
 </script>
@@ -260,7 +262,7 @@
                   <span class="h-6 w-6" aria-hidden="true"></span>
                 {/if}
                 <a
-                  href={channel.path}
+                  href={channel.normalizedPath}
                   class={`truncate ${
                     channel.normalizedPath === currentPath
                       ? 'text-indigo-600 dark:text-indigo-400'
