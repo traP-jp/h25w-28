@@ -4,7 +4,7 @@
 
   import type { FlatChannel } from '../components/types';
   import ChannelList from '../components/ChannelList.svelte';
-  import { channels as defaultChannels, normalizePath } from '../data/channels';
+  import { normalizePath } from '../data/channels';
 
   const quickLinks = [
     { name: 'Dashboard', path: '/' },
@@ -16,49 +16,6 @@
 
   let sidebarOpen = false;
   let currentPath = '/';
-  let channelList: FlatChannel[] = defaultChannels;
-
-  const slugify = (value: string) =>
-    value
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-
-  const handleCreateChannel = (
-    event: CustomEvent<{ name: string; parentId?: string }>,
-  ) => {
-    const trimmedName = event.detail.name.trim();
-    if (!trimmedName) return;
-
-    const parent = event.detail.parentId
-      ? channelList.find((channel) => channel.id === event.detail.parentId)
-      : undefined;
-    const depth = (parent?.depth ?? -1) + 1;
-    if (depth > 4) return;
-
-    const slug = slugify(trimmedName) || `channel-${Date.now()}`;
-    const basePath = parent ? parent.path : '/channels';
-    const path = normalizePath(`${basePath}/${slug}`);
-    const nextId = `channel-${Date.now()}-${Math.random()
-      .toString(16)
-      .slice(2)}`;
-    const newChannel: FlatChannel = {
-      id: nextId,
-      name: trimmedName,
-      path,
-      depth,
-      normalizedPath: path,
-      parentId: parent?.id,
-      hasChildren: false,
-    };
-
-    const updatedChannels = channelList.map((channel) =>
-      channel.id === parent?.id ? { ...channel, hasChildren: true } : channel,
-    );
-
-    channelList = [...updatedChannels, newChannel];
-  };
 
   $: currentPath = normalizePath($page.url.pathname);
 </script>
@@ -153,9 +110,7 @@
           </div>
         </section>
         <ChannelList
-          channels={channelList}
           {currentPath}
-          on:create-channel={handleCreateChannel}
         />
       </div>
     </aside>

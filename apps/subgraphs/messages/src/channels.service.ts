@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class ChannelsService {
-  constructor(@Inject('DB') private db: Kysely<MessagesDatabase>) {}
+  constructor(@Inject('DB') private db: Kysely<MessagesDatabase>) { }
 
   async createChannel(input: {
     name: string;
@@ -30,7 +30,7 @@ export class ChannelsService {
         .executeTakeFirst();
       if (!parent) throw new BadRequestException('Parent channel not found');
       if (parent.depth >= 4) throw new BadRequestException('Max channel depth exceeded');
-      
+
       depth = parent.depth + 1;
       path = `${parent.path}/${name}`;
     }
@@ -62,7 +62,7 @@ export class ChannelsService {
   async updateChannel(id: string, input: { name?: string; description?: string }) {
     const { name, description } = input;
     if (!name && description === undefined) return this.findById(id);
-    
+
     await this.db.transaction().execute(async trx => {
       const channel = await trx.selectFrom('channels').selectAll().where('id', '=', id).executeTakeFirst();
       if (!channel) throw new NotFoundException('Channel not found');
@@ -91,7 +91,7 @@ export class ChannelsService {
         const oldPath = channel.path;
         const parentPath = channel.parent_id ? oldPath.substring(0, oldPath.lastIndexOf('/')) : null;
         const newPath = parentPath ? `${parentPath}/${name}` : name;
-        
+
         updateData.path = newPath;
 
         // Recursive path update for descendants
@@ -114,7 +114,7 @@ export class ChannelsService {
           WHERE path LIKE ${oldPath + '/%'}
         `.execute(trx);
       }
-      
+
       if (Object.keys(updateData).length > 0) {
         await trx.updateTable('channels')
           .set(updateData)
@@ -122,14 +122,14 @@ export class ChannelsService {
           .execute();
       }
     });
-      
+
     return this.findById(id);
   }
 
   async archiveChannel(id: string, archivedById: string) {
     const channel = await this.findById(id);
     if (!channel) throw new NotFoundException('Channel not found');
-    
+
     await this.db.transaction().execute(async trx => {
       const now = new Date();
 
@@ -174,12 +174,12 @@ export class ChannelsService {
 
   async unarchiveChannel(id: string) {
     await this.db.updateTable('channels')
-        .set({
-            is_archived: 0,
-            archived_at: null
-        })
-        .where('id', '=', id)
-        .execute();
+      .set({
+        is_archived: 0,
+        archived_at: null
+      })
+      .where('id', '=', id)
+      .execute();
     return this.findById(id);
   }
 
@@ -193,17 +193,26 @@ export class ChannelsService {
 
   async findByParent(parentId: string | null, includeArchived: boolean = false) {
     let query = this.db.selectFrom('channels').selectAll();
-    
+
     if (parentId) {
       query = query.where('parent_id', '=', parentId);
     } else {
       query = query.where('parent_id', 'is', null);
     }
-    
+
     if (!includeArchived) {
       query = query.where('is_archived', '=', 0);
     }
-    
+
     return query.execute();
+  }
+
+  async findAll() {
+    return this.db
+      .selectFrom('channels')
+      .selectAll()
+      .where('is_archived', '=', 0)
+      .orderBy('path')
+      .execute();
   }
 }

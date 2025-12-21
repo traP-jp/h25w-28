@@ -1,17 +1,75 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
+  import { browser } from '$app/environment';
   import type { FlatChannel } from './types';
+  import { graphql } from '$houdini';
 
-  export let channels: FlatChannel[];
   export let currentPath = '/';
+
+  const getAllChannels = graphql(`
+    query GetAllChannels {
+        allChannels {
+            id
+            name
+            path
+            depth
+            parentId
+        }
+    }
+  `);
+
+  const createChannelMutation = graphql(`
+    mutation CreateChannel($input: CreateChannelInput!) {
+        createChannel(input: $input) {
+            id
+            name
+            path
+            depth
+            parentId
+        }
+    }
+  `);
+
+  const channelCreatedSubscription = graphql(`
+    subscription ChannelCreated {
+        channelCreated {
+            id
+            name
+            path
+            depth
+            parentId
+        }
+    }
+  `);
+
+  let channels: FlatChannel[] = [];
+  $: if ($getAllChannels.data) {
+    channels = $getAllChannels.data.allChannels.map(c => ({
+      ...c,
+      normalizedPath: c.path, // Assuming path is already normalized or close enough for now
+      hasChildren: false // specific logic needed if we want to show expanders. Or we do a 2-pass.
+    })).sort((a, b) => a.path.localeCompare(b.path));
+    
+    // Post-process for hasChildren
+    const parentIds = new Set(channels.map(c => c.parentId).filter(Boolean));
+    channels = channels.map(c => ({
+        ...c,
+        hasChildren: parentIds.has(c.id)
+    }));
+  }
+
+  // Handle subscription
+  $: if (browser) {
+      channelCreatedSubscription.listen(() => {
+          // Invalidate or refetch is simplest. 
+          // Or append manually. Houdini cache might handle this if configured?
+          // For now, let's just refetch to be safe/easy.
+          getAllChannels.fetch();
+      });
+  }
 
   let expandedChannelIds = new Set<string>();
   let parentMap = new Map<string, string | undefined>();
-  let channelMap = new Map<string, FlatChannel>();
   let initialized = false;
-  const dispatch = createEventDispatcher<{
-    'create-channel': { name: string; parentId?: string };
-  }>();
 
   let newChannelName = '';
   let selectedParentId = '';
@@ -27,7 +85,6 @@
   $: parentMap = new Map(
     channels.map((channel) => [channel.id, channel.parentId]),
   );
-  $: channelMap = new Map(channels.map((channel) => [channel.id, channel]));
 
   $: if (!initialized && channels.length) {
     expandedChannelIds = new Set(
@@ -61,7 +118,7 @@
   }
   $: parentCandidates = channels.filter((channel) => channel.depth < 4);
   $: selectedParent = selectedParentId
-    ? channelMap.get(selectedParentId)
+    ? channels.find(c => c.id === selectedParentId)
     : undefined;
   $: selectedDepth = (selectedParent?.depth ?? -1) + 1;
   $: depthOverflow = selectedDepth > 4;
@@ -111,20 +168,31 @@
       .map((channel) => channel.id),
   );
 
-  const handleCreateChannel = () => {
+  const handleCreateChannel = async () => {
     const trimmedName = newChannelName.trim();
     if (!trimmedName || depthOverflow) {
       return;
     }
 
-    dispatch('create-channel', {
-      name: trimmedName,
-      parentId: selectedParentId || undefined,
-    });
-
-    newChannelName = '';
-    selectedParentId = '';
-    showModal = false;
+    try {
+        await createChannelMutation.mutate({
+            input: {
+                name: trimmedName,
+                parentId: selectedParentId || undefined
+            }
+        });
+        
+        // Subscription will pick it up or we refetch implicitly?
+        // createChannelMutation result can be used to update cache if manual.
+        // For now rely on subscription or refetch.
+        getAllChannels.fetch();
+        
+        newChannelName = '';
+        selectedParentId = '';
+        showModal = false;
+    } catch (e) {
+        console.error('Failed to create channel', e);
+    }
   };
 </script>
 

@@ -1,0 +1,34 @@
+query GetAllChannels {
+  allChannels {
+    id
+    name
+    description
+    path
+    depth
+    parentId
+    created_at
+  }
+}
+
+subscription ChannelCreated {
+  channelCreated {
+    id
+    name
+    description
+    path
+    depth
+    parentId
+    created_at
+  }
+}
+
+mutation CreateChannel($input: CreateChannelInput!) {
+  createChannel(input: $input) {
+    id
+    name
+    description
+    path
+    depth
+    parentId
+  }
+}
