@@ -1,5 +1,16 @@
 import { normalizePath } from '../../../data/channels';
-import type { PageLoad } from './$types';
+import type { PageLoad, PageLoadEvent } from './$types';
+import type { ChannelPage$input } from '$houdini';
+
+export const _ChannelPageVariables = ({
+  params,
+}: PageLoadEvent): ChannelPage$input => {
+  const segments: string = params.channel ?? '';
+  const base = segments.length ? `/channels/${segments}` : '/channels';
+  return {
+    channel: normalizePath(base),
+  };
+};
 
 export const load: PageLoad = ({ params }) => {
   const segments: string = params.channel ?? '';

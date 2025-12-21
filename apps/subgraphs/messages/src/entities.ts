@@ -1,12 +1,11 @@
 import { Directive, Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 
+// Federation stub entity - resolved by users subgraph
 @ObjectType()
-@Directive('@key(fields: "username")')
+@Directive('@key(fields: "id")')
 export class User {
-  // id is not needed for resolution by username, and we don't have it locally.
-  
-  @Field()
-  username!: string;
+  @Field(() => ID)
+  id!: string;
 }
 @ObjectType()
 export class PageInfo {
@@ -61,7 +60,7 @@ export class Channel {
 
   @Field(() => MessageConnection)
   messages!: MessageConnection;
-  
+
   @Field(() => Int)
   messageCount!: number;
 
@@ -76,10 +75,10 @@ export class Channel {
 
   @Field()
   updatedAt!: Date;
-  
+
   @Field()
   isArchived!: boolean;
-  
+
   @Field({ nullable: true })
   archivedAt?: Date;
 }
@@ -208,10 +207,10 @@ export class AttachmentUploadPayload {
 export class MessageDeletedPayload {
   @Field(() => ID)
   id!: string;
-  
+
   @Field(() => ID)
   channelId!: string;
-  
+
   @Field(() => ID, { nullable: true })
   parentMessageId?: string;
 }

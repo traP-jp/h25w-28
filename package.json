@@ -6,10 +6,10 @@
     "build": "nx build",
     "test": "nx test",
     "lint": "nx lint",
-    "dev:subgraphs": "pnpm --filter @federation/users --filter @federation/authz --filter @federation/posts --filter @federation/events --filter @federation/expenses --filter @federation/albums --parallel dev",
+    "dev:subgraphs": "pnpm --filter @federation/users --filter @federation/authz --filter @federation/posts --filter @federation/events --filter @federation/expenses --filter @federation/albums --filter @federation/messages --parallel dev",
     "dev:gateway": "pnpm --filter @federation/gateway dev",
     "compose": "yes | APOLLO_ELV2_LICENSE=accept rover supergraph compose --config supergraph/rover.yaml > supergraph/supergraph.graphql",
-    "migrate:all": "pnpm --filter @federation/users --filter @federation/events --filter @federation/expenses --filter @federation/albums migrate"
+    "migrate:all": "pnpm --filter @federation/users --filter @federation/events --filter @federation/expenses --filter @federation/albums --filter @federation/messages migrate"
   },
   "devDependencies": {
     "@apollo/rover": "^0.26.3",

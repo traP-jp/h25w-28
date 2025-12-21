@@ -33,18 +33,19 @@ export class ChannelResolver {
         return this.channelsService.findByParent(parentId || null, includeArchived || false);
     }
 
+
     @Query(() => [Channel])
     async allChannels() {
         return this.channelsService.findAll();
     }
-
     @Mutation(() => Channel)
     @RequireRoles('user', 'admin')
     async createChannel(
         @Args('input') input: CreateChannelInput,
         @Context() context: { auth: AuthContext }
     ) {
-        const channel = await this.channelsService.createChannel({
+
+        const channel = this.channelsService.createChannel({
             ...input,
             createdById: context.auth.userId
         });
@@ -52,6 +53,7 @@ export class ChannelResolver {
         pubsub.publish(MESSAGE_EVENTS.CHANNEL_CREATED, { channel });
 
         return channel;
+
     }
 
     @Mutation(() => Channel)
@@ -109,7 +111,7 @@ export class ChannelResolver {
     @ResolveField(() => User)
     async createdBy(@Parent() channel: Channel) {
         const ch = channel as any;
-        return { __typename: 'User', id: ch.created_by_id, username: ch.created_by_id };
+        return { __typename: 'User', id: ch.created_by_id };
     }
 
     @ResolveField(() => [Channel])

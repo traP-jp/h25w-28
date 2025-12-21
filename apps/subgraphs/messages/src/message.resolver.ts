@@ -11,153 +11,153 @@ import { PostMessageInput, UpdateMessageInput, ReplyToThreadInput, AttachmentUpl
 @Resolver(() => Message)
 @UseGuards(RolesGuard)
 export class MessageResolver {
-  constructor(
-      private messageService: MessagesService,
-      private channelsService: ChannelsService
-  ) {}
+    constructor(
+        private messageService: MessagesService,
+        private channelsService: ChannelsService
+    ) { }
 
-  @ResolveField(() => Channel)
-  async channel(@Parent() message: Message) {
-      const msg = message as any;
-      return this.channelsService.findById(msg.channel_id);
-  }
+    @ResolveField(() => Channel)
+    async channel(@Parent() message: Message) {
+        const msg = message as any;
+        return this.channelsService.findById(msg.channel_id);
+    }
 
-  @ResolveField(() => User)
-  async author(@Parent() message: Message) {
-      const msg = message as any;
-      return { __typename: 'User', id: msg.author_id, username: msg.author_id };
-  }
+    @ResolveField(() => User)
+    async author(@Parent() message: Message) {
+        const msg = message as any;
+        return { __typename: 'User', id: msg.author_id };
+    }
 
-  @ResolveField(() => [MessageAttachment])
-  async attachments(@Parent() message: Message) {
-      return this.messageService.getAttachments(message.id);
-  }
+    @ResolveField(() => [MessageAttachment])
+    async attachments(@Parent() message: Message) {
+        return this.messageService.getAttachments(message.id);
+    }
 
-  @ResolveField(() => String)
-  async imageUrl(@Parent() attachment: any) {
-      const urls = await this.messageService.getAttachmentUrls(attachment);
-      return urls.imageUrl;
-  }
+    @ResolveField(() => String)
+    async imageUrl(@Parent() attachment: any) {
+        const urls = await this.messageService.getAttachmentUrls(attachment);
+        return urls.imageUrl;
+    }
 
-  @ResolveField(() => String)
-  async thumbnailUrl(@Parent() attachment: any) {
-      const urls = await this.messageService.getAttachmentUrls(attachment);
-      return urls.thumbnailUrl;
-  }
-  
-  @ResolveField('threadReplies', () => [Message])
-  async resolveThreadReplies(@Parent() message: Message) {
-      return this.messageService.getReplies(message.id);
-  }
-  
-  @ResolveField(() => Int)
-  async threadReplyCount(@Parent() message: Message) {
-      const replies = await this.messageService.getReplies(message.id);
-      return replies.length;
-  }
-  
-  @ResolveField(() => [MessageEdit])
-  async editHistory(@Parent() message: Message) {
-      return this.messageService.getEdits(message.id);
-  }
-  
-  @ResolveField(() => Boolean)
-  async isThreadRoot(@Parent() message: Message) {
-      const msg = message as any;
-      return !msg.parent_message_id;
-  }
-  
-  @ResolveField(() => Message, { nullable: true })
-  async parentMessage(@Parent() message: Message) {
-      const msg = message as any;
-      return msg.parent_message_id ? this.messageService.findById(msg.parent_message_id) : null;
-  }
-  
-  @Query(() => Message, { nullable: true })
-  async message(@Args('id', { type: () => ID }) id: string) {
-      return this.messageService.findById(id);
-  }
-  
-  @Query(() => MessageConnection)
-  async messages(
-      @Args('channelId', { type: () => ID }) channelId: string,
-      @Args('first', { type: () => Int, nullable: true }) first?: number,
-      @Args('after', { nullable: true }) after?: string,
-      @Args('orderBy', { type: () => MessageOrderBy, nullable: true }) orderBy?: MessageOrderBy,
-      @Args('includeDeleted', { nullable: true }) includeDeleted?: boolean
-  ) {
-      return this.messageService.getMessages(
-          channelId, 
-          first || 20, 
-          after, 
-          orderBy || MessageOrderBy.CREATED_AT_DESC,
-          includeDeleted || false
-      );
-  }
-  
-  @Query(() => MessageConnection)
-  async searchMessages(
-      @Args('query') query: string,
-      @Args('channelId', { type: () => ID, nullable: true }) channelId?: string,
-      @Args('first', { type: () => Int, nullable: true }) first?: number,
-      @Args('after', { nullable: true }) after?: string
-  ) {
-      return this.messageService.searchMessages(query, channelId || null, first || 20, after);
-  }
-  
-  @Query(() => MessageConnection, { name: 'threadReplies' })
-  async queryThreadReplies(
-      @Args('parentMessageId', { type: () => ID }) parentMessageId: string,
-      @Args('first', { type: () => Int, nullable: true }) first?: number,
-      @Args('after', { nullable: true }) after?: string
-  ) {
-      return this.messageService.getThreadReplies(parentMessageId, first || 20, after);
-  }
-  
-  @Mutation(() => Message)
-  @RequireRoles('user', 'admin')
-  async postMessage(
-      @Args('input') input: PostMessageInput,
-      @Context() context: { auth: AuthContext }
-  ) {
-      return this.messageService.postMessage(input, context.auth.userId);
-  }
+    @ResolveField(() => String)
+    async thumbnailUrl(@Parent() attachment: any) {
+        const urls = await this.messageService.getAttachmentUrls(attachment);
+        return urls.thumbnailUrl;
+    }
 
-  @Mutation(() => Message)
-  @RequireRoles('user', 'admin')
-  @UseGuards(MessageOwnerGuard)
-  async updateMessage(
-      @Args('id', { type: () => ID }) id: string,
-      @Args('input') input: UpdateMessageInput,
-      @Context() context: { auth: AuthContext }
-  ) {
-      return this.messageService.updateMessage(id, input.content, context.auth.userId);
-  }
+    @ResolveField('threadReplies', () => [Message])
+    async resolveThreadReplies(@Parent() message: Message) {
+        return this.messageService.getReplies(message.id);
+    }
 
-  @Mutation(() => Boolean)
-  @RequireRoles('user', 'admin')
-  @UseGuards(MessageOwnerOrAdminGuard)
-  async deleteMessage(
-      @Args('id', { type: () => ID }) id: string,
-      @Context() context: { auth: AuthContext }
-  ) {
-      return this.messageService.deleteMessage(id, context.auth.userId);
-  }
+    @ResolveField(() => Int)
+    async threadReplyCount(@Parent() message: Message) {
+        const replies = await this.messageService.getReplies(message.id);
+        return replies.length;
+    }
 
-  @Mutation(() => Message)
-  @RequireRoles('user', 'admin')
-  async replyToThread(
-      @Args('input') input: ReplyToThreadInput,
-      @Context() context: { auth: AuthContext }
-  ) {
-      return this.messageService.replyToThread(input, context.auth.userId);
-  }
-  
-  @Mutation(() => AttachmentUploadPayload)
-  @RequireRoles('user', 'admin')
-  async generateMessageAttachmentUploadUrl(
-      @Args('input') input: AttachmentUploadInput
-  ) {
-      return this.messageService.generateAttachmentUploadUrl(input.filename, input.contentType, input.fileSize);
-  }
+    @ResolveField(() => [MessageEdit])
+    async editHistory(@Parent() message: Message) {
+        return this.messageService.getEdits(message.id);
+    }
+
+    @ResolveField(() => Boolean)
+    async isThreadRoot(@Parent() message: Message) {
+        const msg = message as any;
+        return !msg.parent_message_id;
+    }
+
+    @ResolveField(() => Message, { nullable: true })
+    async parentMessage(@Parent() message: Message) {
+        const msg = message as any;
+        return msg.parent_message_id ? this.messageService.findById(msg.parent_message_id) : null;
+    }
+
+    @Query(() => Message, { nullable: true })
+    async message(@Args('id', { type: () => ID }) id: string) {
+        return this.messageService.findById(id);
+    }
+
+    @Query(() => MessageConnection)
+    async messages(
+        @Args('channelId', { type: () => ID }) channelId: string,
+        @Args('first', { type: () => Int, nullable: true }) first?: number,
+        @Args('after', { nullable: true }) after?: string,
+        @Args('orderBy', { type: () => MessageOrderBy, nullable: true }) orderBy?: MessageOrderBy,
+        @Args('includeDeleted', { nullable: true }) includeDeleted?: boolean
+    ) {
+        return this.messageService.getMessages(
+            channelId,
+            first || 20,
+            after,
+            orderBy || MessageOrderBy.CREATED_AT_DESC,
+            includeDeleted || false
+        );
+    }
+
+    @Query(() => MessageConnection)
+    async searchMessages(
+        @Args('query') query: string,
+        @Args('channelId', { type: () => ID, nullable: true }) channelId?: string,
+        @Args('first', { type: () => Int, nullable: true }) first?: number,
+        @Args('after', { nullable: true }) after?: string
+    ) {
+        return this.messageService.searchMessages(query, channelId || null, first || 20, after);
+    }
+
+    @Query(() => MessageConnection, { name: 'threadReplies' })
+    async queryThreadReplies(
+        @Args('parentMessageId', { type: () => ID }) parentMessageId: string,
+        @Args('first', { type: () => Int, nullable: true }) first?: number,
+        @Args('after', { nullable: true }) after?: string
+    ) {
+        return this.messageService.getThreadReplies(parentMessageId, first || 20, after);
+    }
+
+    @Mutation(() => Message)
+    @RequireRoles('user', 'admin')
+    async postMessage(
+        @Args('input') input: PostMessageInput,
+        @Context() context: { auth: AuthContext }
+    ) {
+        return this.messageService.postMessage(input, context.auth.userId);
+    }
+
+    @Mutation(() => Message)
+    @RequireRoles('user', 'admin')
+    @UseGuards(MessageOwnerGuard)
+    async updateMessage(
+        @Args('id', { type: () => ID }) id: string,
+        @Args('input') input: UpdateMessageInput,
+        @Context() context: { auth: AuthContext }
+    ) {
+        return this.messageService.updateMessage(id, input.content, context.auth.userId);
+    }
+
+    @Mutation(() => Boolean)
+    @RequireRoles('user', 'admin')
+    @UseGuards(MessageOwnerOrAdminGuard)
+    async deleteMessage(
+        @Args('id', { type: () => ID }) id: string,
+        @Context() context: { auth: AuthContext }
+    ) {
+        return this.messageService.deleteMessage(id, context.auth.userId);
+    }
+
+    @Mutation(() => Message)
+    @RequireRoles('user', 'admin')
+    async replyToThread(
+        @Args('input') input: ReplyToThreadInput,
+        @Context() context: { auth: AuthContext }
+    ) {
+        return this.messageService.replyToThread(input, context.auth.userId);
+    }
+
+    @Mutation(() => AttachmentUploadPayload)
+    @RequireRoles('user', 'admin')
+    async generateMessageAttachmentUploadUrl(
+        @Args('input') input: AttachmentUploadInput
+    ) {
+        return this.messageService.generateAttachmentUploadUrl(input.filename, input.contentType, input.fileSize);
+    }
 }
