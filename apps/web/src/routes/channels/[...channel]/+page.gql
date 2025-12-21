@@ -1,4 +1,4 @@
-query ChannelPage($channel: String = "/general", $channelId: ID!) {
+query ChannelPage($channel: String = "/general") {
   channelByPath(path: $channel) {
     id
     name
@@ -18,26 +18,26 @@ query ChannelPage($channel: String = "/general", $channelId: ID!) {
       path
       depth
     }
-  }
-  messages(channelId: $channelId, first: 25, orderBy: CREATED_AT_ASC) {
-    edges {
-      cursor
-      node {
-        id
-        content
-        createdAt
-        author {
+    messages(first: 25, orderBy: CREATED_AT_ASC) {
+      edges {
+        cursor
+        node {
           id
-          displayName
-          username
-        }
-        attachments {
-          id
-          imageKey
-          imageUrl
-          thumbnailUrl
-          mimeType
-          fileSize
+          content
+          createdAt
+          author {
+            id
+            displayName
+            username
+          }
+          attachments {
+            id
+            imageKey
+            imageUrl
+            thumbnailUrl
+            mimeType
+            fileSize
+          }
         }
       }
     }

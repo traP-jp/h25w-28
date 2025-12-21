@@ -14,7 +14,7 @@
   $: channelPath = normalizePath($page.url.pathname);
   $: ({ ChannelPage } = data);
   $: fetchedChannel = ChannelPage ? $ChannelPage.data?.channelByPath : null;
-  $: fetchedMessages = ChannelPage ? $ChannelPage.data?.messages : null;
+  $: fetchedMessages = fetchedChannel?.messages;
   $: channel = fetchedChannel
     ? ({
         id: fetchedChannel.id,

@@ -11,6 +11,5 @@ export const _ChannelPageVariables = ({
 
   return {
     channel: path,
-    channelId: path, // Using path as dummy ID for now
   };
 };
