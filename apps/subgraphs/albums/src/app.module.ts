@@ -29,12 +29,25 @@ interface AlbumsDatabase {
 
         const loaders = {
           albumsById: createLoader(async (ids: readonly string[]) => {
-            const rows = await db
+            const virtualIds = (ids as string[]).filter((id: string) => id.startsWith('virtual-'));
+            const realIds = (ids as string[]).filter((id: string) => !id.startsWith('virtual-'));
+
+            const rows = realIds.length > 0 ? await db
               .selectFrom('albums')
               .selectAll()
-              .where('id', 'in', ids as string[])
-              .execute();
-            return ids.map(id => {
+              .where('id', 'in', realIds)
+              .execute() : [];
+
+            return ids.map((id: string) => {
+              if (id.startsWith('virtual-')) {
+                return {
+                  id,
+                  eventId: id.replace('virtual-', ''),
+                  title: 'Event Album',
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                } as Album & { eventId: string };
+              }
               const row = rows.find((a: any) => a.id === id);
               if (!row) return new Error(`Album not found: ${id}`);
               return {
@@ -49,15 +62,19 @@ interface AlbumsDatabase {
           }),
 
           photosByAlbumId: createLoader(async (albumIds: readonly string[]) => {
-            const rows = await db
+            const realIds = (albumIds as string[]).filter((id: string) => !id.startsWith('virtual-'));
+            const rows = realIds.length > 0 ? await db
               .selectFrom('photos')
               .selectAll()
-              .where('album_id', 'in', albumIds as string[])
+              .where('album_id', 'in', realIds)
               .orderBy('uploaded_at', 'desc')
-              .execute();
+              .execute() : [];
             
             const photosByAlbum = await Promise.all(
-              albumIds.map(async albumId => {
+              albumIds.map(async (albumId: string) => {
+                if (albumId.startsWith('virtual-')) {
+                  return [];
+                }
                 const albumPhotos = rows.filter((p: any) => p.album_id === albumId);
                 return Promise.all(
                   albumPhotos.map(async (p: any) => {
@@ -85,14 +102,18 @@ interface AlbumsDatabase {
           }),
 
           photoCountByAlbumId: createLoader(async (albumIds: readonly string[]) => {
-            const results = await db
+            const realIds = (albumIds as string[]).filter((id: string) => !id.startsWith('virtual-'));
+            const results = realIds.length > 0 ? await db
               .selectFrom('photos')
               .select(['album_id', db.fn.count('id').as('count')])
-              .where('album_id', 'in', albumIds as string[])
+              .where('album_id', 'in', realIds)
               .groupBy('album_id')
-              .execute();
+              .execute() : [];
             
-            return albumIds.map(albumId => {
+            return albumIds.map((albumId: string) => {
+              if (albumId.startsWith('virtual-')) {
+                return 0;
+              }
               const result = results.find((r: any) => r.album_id === albumId);
               return result ? Number(result.count) : 0;
             });

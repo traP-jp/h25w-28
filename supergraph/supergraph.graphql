@@ -46,6 +46,7 @@ type Album
   title: String
   description: String
   photos: [Photo!]!
+  channelPhotos: [ChannelPhoto!]!
   photoCount: Float!
   createdAt: DateTime!
   updatedAt: DateTime!
@@ -86,6 +87,19 @@ type Channel
   updatedAt: DateTime! @join__field(graph: MESSAGES)
   isArchived: Boolean! @join__field(graph: MESSAGES)
   archivedAt: DateTime @join__field(graph: MESSAGES)
+}
+
+type ChannelPhoto
+  @join__type(graph: ALBUMS)
+{
+  id: ID!
+  imageUrl: String!
+  thumbnailUrl: String!
+  uploadedBy: User!
+  uploadedAt: DateTime!
+  mimeType: String
+  width: Int
+  height: Int
 }
 
 input CreateAlbumInput
@@ -161,6 +175,7 @@ type Event
   organizer: User! @join__field(graph: EVENTS)
   organizerGroup: Group @join__field(graph: EVENTS)
   relatedChannel: Channel @join__field(graph: EVENTS)
+  relatedChannelId: ID @join__field(graph: EVENTS)
   externalAdmins: [User!]! @join__field(graph: EVENTS)
   invitedGroups: [Group!]! @join__field(graph: EVENTS)
   invitations: [EventInvitation!]! @join__field(graph: EVENTS)
@@ -361,8 +376,6 @@ type Message
   createdAt: DateTime!
   updatedAt: DateTime!
   isTombstone: Boolean!
-  imageUrl: String!
-  thumbnailUrl: String!
 }
 
 type MessageAttachment
@@ -370,6 +383,7 @@ type MessageAttachment
 {
   id: ID!
   message: Message!
+  authorId: ID
   imageKey: String!
   imageUrl: String!
   thumbnailKey: String!
@@ -545,6 +559,7 @@ type Query
   messages(channelId: ID!, first: Int, after: String, orderBy: MessageOrderBy, includeDeleted: Boolean): MessageConnection! @join__field(graph: MESSAGES)
   searchMessages(query: String!, channelId: ID, first: Int, after: String): MessageConnection! @join__field(graph: MESSAGES)
   threadReplies(parentMessageId: ID!, first: Int, after: String): MessageConnection! @join__field(graph: MESSAGES)
+  channelAttachments(channelId: ID!): [MessageAttachment!]! @join__field(graph: MESSAGES)
   channel(id: ID!): Channel @join__field(graph: MESSAGES)
   channelByPath(path: String!): Channel @join__field(graph: MESSAGES)
   channels(parentId: ID, includeArchived: Boolean): [Channel!]! @join__field(graph: MESSAGES)

@@ -81,6 +81,9 @@ export class Event {
   @Field(() => Channel, { nullable: true })
   relatedChannel?: Channel;
 
+  @Field(() => ID, { nullable: true })
+  relatedChannelId?: string;
+
   @Field(() => [User])
   externalAdmins!: User[];
 

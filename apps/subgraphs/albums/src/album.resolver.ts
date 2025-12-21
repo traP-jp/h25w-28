@@ -30,7 +30,24 @@ export class AlbumResolver {
   async albums(@Context() context: GraphQLContext): Promise<Album[]> {
     const { db } = context;
     const rows = await db.selectFrom('albums').selectAll().execute();
-    return rows.map(this.mapAlbumRow);
+    const dbAlbums = rows.map((row: any) => this.mapAlbumRow(row));
+
+    // Get all events to find those with related channels but no albums
+    const events = await this.getAllEvents();
+    const albumEventIds = new Set(dbAlbums.map((a: Album & { eventId: string }) => a.eventId));
+
+    const virtualAlbums = events
+      .filter((e: any) => e.relatedChannelId && !albumEventIds.has(e.id))
+      .map((e: any) => ({
+        id: `virtual-${e.id}`,
+        eventId: e.id,
+        relatedChannelId: e.relatedChannelId,
+        title: `${e.title} Album`,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+
+    return [...dbAlbums, ...virtualAlbums] as Album[];
   }
 
   @Query(() => Album, { nullable: true })
@@ -38,6 +55,21 @@ export class AlbumResolver {
     @Args('id', { type: () => ID }) id: string,
     @Context() context: GraphQLContext
   ): Promise<Album | null> {
+    if (id.startsWith('virtual-')) {
+      const eventId = id.replace('virtual-', '');
+      const event = await this.getEvent(eventId);
+      if (event && event.relatedChannelId) {
+        return {
+          id: id,
+          eventId: eventId,
+          relatedChannelId: event.relatedChannelId,
+          title: `${event.title} Album`,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } as any;
+      }
+      return null;
+    }
     return context.loaders.albumsById.load(id);
   }
 
@@ -52,7 +84,25 @@ export class AlbumResolver {
       .where('event_id', '=', eventId)
       .selectAll()
       .executeTakeFirst();
-    return row ? this.mapAlbumRow(row) : null;
+    
+    if (row) {
+      return this.mapAlbumRow(row);
+    }
+
+    // Try virtual album
+    const event = await this.getEvent(eventId);
+    if (event && event.relatedChannelId) {
+      return {
+        id: `virtual-${eventId}`,
+        eventId: eventId,
+        relatedChannelId: event.relatedChannelId,
+        title: `${event.title} Album`,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as any;
+    }
+
+    return null;
   }
 
   @Mutation(() => Album)
@@ -228,11 +278,120 @@ export class AlbumResolver {
 
   @ResolveField(() => Number)
   async photoCount(
-    @Parent() album: Album,
+    @Parent() album: Album & { eventId?: string },
     @Context() context: GraphQLContext
   ): Promise<number> {
-    return context.loaders.photoCountByAlbumId.load(album.id);
+    const dbCount = album.id.startsWith('virtual-') 
+      ? 0 
+      : await context.loaders.photoCountByAlbumId.load(album.id);
+    
+    const channelPhotos = await this.channelPhotos(album, context);
+    return dbCount + channelPhotos.length;
   }
+
+  @ResolveField('channelPhotos')
+  async channelPhotos(
+    @Parent() album: Album & { eventId?: string; relatedChannelId?: string },
+    @Context() context: GraphQLContext
+  ): Promise<any[]> {
+    const eventId = album.eventId || album.event?.id;
+    if (!eventId) {
+      return [];
+    }
+
+    // Use a simple cache to avoid redundant fetches within the same request
+    const cacheKey = `channelPhotos-${eventId}`;
+    const cached = (context as any)[cacheKey];
+    if (cached) return cached;
+
+    let channelId = album.relatedChannelId;
+
+    if (!channelId) {
+      // Fetch event.relatedChannelId from events subgraph
+      const eventsEndpoint = process.env['EVENTS_ENDPOINT'] || 'http://localhost:4004/graphql';
+      const eventQuery = `
+        query GetEventChannel($id: ID!) {
+          event(id: $id) {
+            relatedChannelId
+          }
+        }
+      `;
+
+      try {
+        const eventRes = await fetch(eventsEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: eventQuery, variables: { id: eventId } }),
+        });
+        const eventData = await eventRes.json() as any;
+        
+        if (eventData.errors) {
+          console.error(`[AlbumResolver] Event subgraph errors for event ${eventId}:`, JSON.stringify(eventData.errors));
+        }
+
+        channelId = eventData?.data?.event?.relatedChannelId;
+      } catch (e) {
+        console.error(`[AlbumResolver] Failed to fetch event for ${eventId}:`, e);
+      }
+    }
+
+    console.log(`[AlbumResolver] Event ${eventId} is linked to channel: ${channelId}`);
+
+    if (!channelId) {
+      return (context as any)[cacheKey] = [];
+    }
+
+    // Fetch channel attachments from messages subgraph
+    const messagesEndpoint = process.env['MESSAGES_ENDPOINT'] || 'http://localhost:4007/graphql';
+    const attachmentsQuery = `
+      query GetChannelAttachments($channelId: ID!) {
+        channelAttachments(channelId: $channelId) {
+          id
+          authorId
+          imageUrl
+          thumbnailUrl
+          mimeType
+          width
+          height
+          uploadedAt
+        }
+      }
+    `;
+
+    try {
+      const attachmentsRes = await fetch(messagesEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: attachmentsQuery, variables: { channelId } }),
+      });
+      const attachmentsData = await attachmentsRes.json() as any;
+
+      if (attachmentsData.errors) {
+        console.error(`[AlbumResolver] Message subgraph errors for channel ${channelId}:`, JSON.stringify(attachmentsData.errors));
+      }
+
+      const attachments = attachmentsData?.data?.channelAttachments || [];
+      console.log(`[AlbumResolver] Found ${attachments.length} channel photos for channel ${channelId}`);
+
+      // Map to ChannelPhoto type
+      const mapped = attachments.map((a: any) => ({
+        id: a.id,
+        imageUrl: a.imageUrl,
+        thumbnailUrl: a.thumbnailUrl,
+        uploadedBy: { id: a.authorId || 'unknown' },
+        uploadedAt: new Date(a.uploadedAt),
+        mimeType: a.mimeType,
+        width: a.width,
+        height: a.height,
+      }));
+
+      return (context as any)[cacheKey] = mapped;
+    } catch (error) {
+      console.error('[AlbumResolver] Failed to fetch channel photos:', error);
+      return (context as any)[cacheKey] = [];
+    }
+  }
+
 
   private mapAlbumRow(row: any): Album & { eventId: string } {
     return {
@@ -243,6 +402,58 @@ export class AlbumResolver {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     } as Album & { eventId: string };
+  }
+
+  private async getEvent(eventId: string): Promise<any> {
+    const eventsEndpoint = process.env['EVENTS_ENDPOINT'] || 'http://localhost:4004/graphql';
+    const eventQuery = `
+      query GetEvent($id: ID!) {
+        event(id: $id) {
+          id
+          title
+          relatedChannelId
+        }
+      }
+    `;
+
+    try {
+      const res = await fetch(eventsEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: eventQuery, variables: { id: eventId } }),
+      });
+      const data = await res.json() as any;
+      return data?.data?.event;
+    } catch (e) {
+      console.error('Failed to fetch event:', e);
+      return null;
+    }
+  }
+
+  private async getAllEvents(): Promise<any[]> {
+    const eventsEndpoint = process.env['EVENTS_ENDPOINT'] || 'http://localhost:4004/graphql';
+    const eventsQuery = `
+      query GetAllEvents {
+        events {
+          id
+          title
+          relatedChannelId
+        }
+      }
+    `;
+
+    try {
+      const res = await fetch(eventsEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: eventsQuery }),
+      });
+      const data = await res.json() as any;
+      return data?.data?.events || [];
+    } catch (e) {
+      console.error('Failed to fetch events:', e);
+      return [];
+    }
   }
 
   private async mapPhotoRow(row: any): Promise<Photo> {

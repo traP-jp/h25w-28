@@ -134,6 +134,13 @@ export class MessageResolver {
         return this.messageService.getThreadReplies(parentMessageId, first || 20, after);
     }
 
+    @Query(() => [MessageAttachment])
+    async channelAttachments(
+        @Args('channelId', { type: () => ID }) channelId: string
+    ) {
+        return this.messageService.getAttachmentsByChannel(channelId);
+    }
+
     @Mutation(() => Message)
     @RequireRoles('user', 'admin')
     async postMessage(
@@ -188,38 +195,46 @@ export class MessageAttachmentResolver {
 
     @ResolveField(() => String)
     imageKey(@Parent() attachment: any) {
-        return attachment.image_key;
+        return attachment.image_key || attachment.imageKey;
     }
 
     @ResolveField(() => String)
     thumbnailKey(@Parent() attachment: any) {
-        return attachment.thumbnail_key;
+        return attachment.thumbnail_key || attachment.thumbnailKey;
     }
 
     @ResolveField(() => String)
     async imageUrl(@Parent() attachment: any) {
+        if (attachment.imageUrl) return attachment.imageUrl;
         const urls = await this.messageService.getAttachmentUrls(attachment);
         return urls.imageUrl;
     }
 
     @ResolveField(() => String)
     async thumbnailUrl(@Parent() attachment: any) {
+        if (attachment.thumbnailUrl) return attachment.thumbnailUrl;
         const urls = await this.messageService.getAttachmentUrls(attachment);
         return urls.thumbnailUrl;
     }
 
+    @ResolveField(() => ID, { nullable: true })
+    authorId(@Parent() attachment: any) {
+        return attachment.author_id || attachment.authorId;
+    }
+
     @ResolveField(() => String)
     mimeType(@Parent() attachment: any) {
-        return attachment.mime_type;
+        return attachment.mime_type || attachment.mimeType;
     }
 
     @ResolveField(() => Int)
     fileSize(@Parent() attachment: any) {
-        return attachment.file_size;
+        return attachment.file_size || attachment.fileSize;
     }
 
     @ResolveField(() => Date)
     uploadedAt(@Parent() attachment: any) {
-        return attachment.uploaded_at;
+        const val = attachment.uploaded_at || attachment.uploadedAt;
+        return val ? new Date(val) : new Date();
     }
 }

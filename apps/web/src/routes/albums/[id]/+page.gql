@@ -1,0 +1,27 @@
+query AlbumDetail($id: ID!) {
+  album(id: $id) {
+    id
+    title
+    description
+    event {
+      id
+      title
+    }
+    photos {
+      id
+      imageUrl
+      thumbnailUrl
+      caption
+      uploadedAt
+    }
+    channelPhotos {
+      id
+      imageUrl
+      thumbnailUrl
+      uploadedAt
+    }
+    photoCount
+    createdAt
+    updatedAt
+  }
+}

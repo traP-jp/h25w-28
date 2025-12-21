@@ -143,6 +143,9 @@ export class MessageAttachment {
   @Field(() => Message)
   message!: Message;
 
+  @Field(() => ID, { nullable: true })
+  authorId?: string;
+
   @Field()
   imageKey!: string;
 

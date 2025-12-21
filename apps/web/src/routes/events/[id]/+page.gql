@@ -8,11 +8,17 @@ query EventDetail($id: ID!) {
     location
     isOpenParticipation
     organizer {
+      id
       displayName
       username
     }
     organizerGroup {
       name
+    }
+    relatedChannel {
+      id
+      name
+      path
     }
     participants {
       user {
@@ -21,4 +27,14 @@ query EventDetail($id: ID!) {
       }
     }
   }
+  albumByEvent(eventId: $id) {
+    id
+    title
+  }
+  allChannels {
+    id
+    name
+    path
+  }
 }
+

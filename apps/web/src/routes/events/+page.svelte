@@ -306,9 +306,9 @@
                 disabled={!!newEvent.createChannelName}
                 class="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 bg-white shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md disabled:bg-gray-100 disabled:text-gray-500"
               >
-                <option value="">None</option>
+                <option value="">{`None`}</option>
                 {#each $EventsPage.data?.allChannels || [] as channel}
-                  <option value={channel.id}>{channel.name}</option>
+                  <option value={channel.id}>{channel.path}</option>
                 {/each}
               </select>
             </div>
@@ -345,7 +345,7 @@
                 >
                   <option value="">No Parent (Top Level)</option>
                   {#each $EventsPage.data?.allChannels || [] as channel}
-                    <option value={channel.id}>{channel.name} ({channel.id})</option>
+                    <option value={channel.id}>{channel.path}</option>
                   {/each}
                 </select>
                 <p class="mt-1 text-xs text-gray-500">Where should this new channel be located?</p>
@@ -455,3 +455,4 @@
     </div>
   </dialog>
 </div>
+

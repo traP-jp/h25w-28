@@ -50,9 +50,10 @@ interface EventsDatabase {
                 isOpenParticipation: row.is_open_participation,
                 organizerId: row.organizer_id,
                 organizerGroupId: row.organizer_group_id,
+                relatedChannelId: row.related_channel_id,
                 createdAt: row.created_at,
                 updatedAt: row.updated_at,
-              } as Event & { organizerId: string; organizerGroupId?: string };
+              } as Event & { organizerId: string; organizerGroupId?: string; relatedChannelId?: string };
             });
           }),
 

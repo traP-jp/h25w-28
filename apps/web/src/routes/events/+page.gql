@@ -37,6 +37,8 @@ query EventsPage {
   allChannels {
     id
     name
+    path
   }
 }
+
 

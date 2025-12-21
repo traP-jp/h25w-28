@@ -1,7 +1,7 @@
 /**
  * Album Entities for GraphQL Federation
  */
-import { Directive, Field, ID, ObjectType } from '@nestjs/graphql';
+import { Directive, Field, ID, Int, ObjectType } from '@nestjs/graphql';
 
 // Entity stubs for Federation references
 @ObjectType()
@@ -17,6 +17,35 @@ export class Event {
   @Field(() => ID)
   id!: string;
 }
+
+// ChannelPhoto represents a photo from a message attachment in the related channel
+@ObjectType()
+export class ChannelPhoto {
+  @Field(() => ID)
+  id!: string;
+
+  @Field()
+  imageUrl!: string;
+
+  @Field()
+  thumbnailUrl!: string;
+
+  @Field(() => User)
+  uploadedBy!: User;
+
+  @Field()
+  uploadedAt!: Date;
+
+  @Field({ nullable: true })
+  mimeType?: string;
+
+  @Field(() => Int, { nullable: true })
+  width?: number;
+
+  @Field(() => Int, { nullable: true })
+  height?: number;
+}
+
 
 // Main Album Entity
 @ObjectType()
@@ -36,6 +65,9 @@ export class Album {
 
   @Field(() => [Photo])
   photos!: Photo[];
+
+  @Field(() => [ChannelPhoto])
+  channelPhotos!: ChannelPhoto[];
 
   @Field()
   photoCount!: number;

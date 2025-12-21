@@ -1,8 +1,45 @@
 <script lang="ts">
+  import { graphql } from '$houdini';
   import type { PageData } from './$houdini';
 
   export let data: PageData;
   $: ({ EventDetail } = data);
+
+  let editingChannel = false;
+  let selectedChannelId = '';
+
+  const updateChannelMutation = graphql(`
+    mutation UpdateEventChannel_Detail($id: ID!, $relatedChannelId: ID) {
+      updateEvent(id: $id, input: { relatedChannelId: $relatedChannelId }) {
+        id
+        relatedChannel {
+          id
+          name
+          path
+        }
+      }
+    }
+  `);
+
+  async function handleUpdateChannel() {
+    if (!$EventDetail.data?.event) return;
+    
+    try {
+      await updateChannelMutation.mutate({
+        id: $EventDetail.data.event.id,
+        relatedChannelId: selectedChannelId || null
+      });
+      editingChannel = false;
+    } catch (e) {
+      console.error('Failed to update channel:', e);
+      alert('Failed to update channel. Please try again.');
+    }
+  }
+
+  function startEditing() {
+    selectedChannelId = $EventDetail.data?.event?.relatedChannel?.id || '';
+    editingChannel = true;
+  }
 
   function formatDate(dateStr: any) {
     if (!dateStr) return '';
@@ -99,6 +136,80 @@
         </dl>
       </div>
     </div>
+
+    <!-- Related Channel -->
+    <div class="mt-6 bg-white shadow overflow-hidden sm:rounded-lg">
+      <div class="px-4 py-5 sm:px-6">
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-medium text-gray-900">Related Channel</h3>
+          {#if !editingChannel}
+            <button 
+              on:click={startEditing}
+              class="text-sm text-indigo-600 hover:text-indigo-500 font-medium"
+            >
+              Edit
+            </button>
+          {/if}
+        </div>
+        
+        {#if editingChannel}
+          <div class="mt-4 space-y-4">
+            <div>
+              <label for="channel-select" class="block text-sm font-medium text-gray-700">Select Channel</label>
+              <select
+                id="channel-select"
+                bind:value={selectedChannelId}
+                class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+              >
+                <option value="">None</option>
+                {#each $EventDetail.data?.allChannels || [] as channel}
+                  <option value={channel.id}>#{channel.path}</option>
+                {/each}
+              </select>
+            </div>
+            <div class="flex space-x-3">
+              <button
+                on:click={handleUpdateChannel}
+                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                Save
+              </button>
+              <button
+                on:click={() => editingChannel = false}
+                class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        {:else if event.relatedChannel}
+          <div class="mt-2">
+            <a href="/channels/{event.relatedChannel.path}" class="text-indigo-600 hover:text-indigo-500">
+              #{event.relatedChannel.path} →
+            </a>
+          </div>
+        {:else}
+          <p class="mt-2 text-sm text-gray-500">No channel linked to this event.</p>
+        {/if}
+      </div>
+    </div>
+
+    <!-- Album Link -->
+    {@const album = $EventDetail.data?.albumByEvent}
+    {#if album}
+      <div class="mt-6 bg-white shadow overflow-hidden sm:rounded-lg">
+        <div class="px-4 py-5 sm:px-6 flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-medium text-gray-900">{album.title || 'Event Album'}</h3>
+            <p class="mt-1 text-sm text-gray-500">View photos from this event</p>
+          </div>
+          <a href="/albums/{album.id}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">
+            View Album →
+          </a>
+        </div>
+      </div>
+    {/if}
+
     <div class="mt-6">
         <a href="/events" class="text-indigo-600 hover:text-indigo-500 font-medium">
             &larr; Back to Events

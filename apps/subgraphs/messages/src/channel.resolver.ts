@@ -1,4 +1,4 @@
-import { Resolver, Query, Mutation, Subscription, Args, ID, Context, ResolveField, Parent, Int } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Subscription, Args, ID, Context, ResolveField, Parent, Int, ResolveReference } from '@nestjs/graphql';
 import { Channel, User, MessageConnection, MessageOrderBy } from './entities';
 import { ChannelsService } from './channels.service';
 import { MessagesService } from './messages.service';
@@ -15,14 +15,22 @@ export class ChannelResolver {
         private messagesService: MessagesService
     ) { }
 
+    @ResolveReference()
+    async resolveReference(reference: { id: string }) {
+        const channel = await this.channelsService.findById(reference.id);
+        return channel ? this.mapChannelRow(channel) : null;
+    }
+
     @Query(() => Channel, { nullable: true })
     async channel(@Args('id', { type: () => ID }) id: string) {
-        return this.channelsService.findById(id);
+        const channel = await this.channelsService.findById(id);
+        return channel ? this.mapChannelRow(channel) : null;
     }
 
     @Query(() => Channel, { nullable: true })
     async channelByPath(@Args('path') path: string) {
-        return this.channelsService.findByPath(path);
+        const channel = await this.channelsService.findByPath(path);
+        return channel ? this.mapChannelRow(channel) : null;
     }
 
     @Query(() => [Channel])
@@ -30,13 +38,15 @@ export class ChannelResolver {
         @Args('parentId', { type: () => ID, nullable: true }) parentId?: string,
         @Args('includeArchived', { nullable: true }) includeArchived?: boolean
     ) {
-        return this.channelsService.findByParent(parentId || null, includeArchived || false);
+        const rows = await this.channelsService.findByParent(parentId || null, includeArchived || false);
+        return rows.map(row => this.mapChannelRow(row));
     }
 
 
     @Query(() => [Channel])
     async allChannels() {
-        return this.channelsService.findAll();
+        const rows = await this.channelsService.findAll();
+        return rows.map(row => this.mapChannelRow(row));
     }
     @Mutation(() => Channel)
     async createChannel(
@@ -52,9 +62,10 @@ export class ChannelResolver {
             createdById: context.auth.userId
         });
 
-        pubsub.publish(MESSAGE_EVENTS.CHANNEL_CREATED, { channel });
+        const mapped = this.mapChannelRow(channel);
+        pubsub.publish(MESSAGE_EVENTS.CHANNEL_CREATED, { channel: mapped });
 
-        return channel;
+        return mapped;
     }
 
     @Mutation(() => Channel)
@@ -72,7 +83,8 @@ export class ChannelResolver {
             throw new ForbiddenException('Only creator or admin can edit');
         }
 
-        return this.channelsService.updateChannel(id, input);
+        const updated = await this.channelsService.updateChannel(id, input);
+        return this.mapChannelRow(updated);
     }
 
     @Mutation(() => Channel)
@@ -89,7 +101,8 @@ export class ChannelResolver {
             throw new ForbiddenException('Only creator or admin can archive');
         }
 
-        return this.channelsService.archiveChannel(id, context.auth.userId);
+        const archived = await this.channelsService.archiveChannel(id, context.auth.userId);
+        return this.mapChannelRow(archived);
     }
 
     @Mutation(() => Channel)
@@ -106,31 +119,55 @@ export class ChannelResolver {
             throw new ForbiddenException('Only creator or admin can unarchive');
         }
 
-        return this.channelsService.unarchiveChannel(id);
+        const unarchived = await this.channelsService.unarchiveChannel(id);
+        return this.mapChannelRow(unarchived);
+    }
+
+    private mapChannelRow(row: any): Channel {
+        return {
+            id: row.id,
+            name: row.name,
+            description: row.description || undefined,
+            parentId: row.parent_id,
+            depth: row.depth,
+            path: row.path,
+            isArchived: !!row.is_archived,
+            archivedAt: row.archived_at,
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+            createdById: row.created_by_id,
+        } as any;
     }
 
     @ResolveField(() => User)
     async createdBy(@Parent() channel: Channel) {
         const ch = channel as any;
-        return { __typename: 'User', id: ch.created_by_id };
+        const id = ch.createdById || ch.created_by_id;
+        return { __typename: 'User', id };
     }
 
     @ResolveField(() => ID, { nullable: true })
     parentId(@Parent() channel: Channel) {
         const ch = channel as any;
-        return ch.parent_id;
+        return ch.parentId || ch.parent_id;
     }
 
     @ResolveField(() => Date)
     createdAt(@Parent() channel: Channel) {
         const ch = channel as any;
-        // Kysely returns date objects for timestamps usually, but just in case
-        return ch.created_at;
+        return ch.createdAt || ch.created_at;
+    }
+
+    @ResolveField(() => Date)
+    updatedAt(@Parent() channel: Channel) {
+        const ch = channel as any;
+        return ch.updatedAt || ch.updated_at;
     }
 
     @ResolveField(() => [Channel])
     async childChannels(@Parent() channel: Channel) {
-        return this.channelsService.findByParent(channel.id);
+        const rows = await this.channelsService.findByParent(channel.id);
+        return rows.map(row => this.mapChannelRow(row));
     }
 
     @ResolveField(() => MessageConnection)

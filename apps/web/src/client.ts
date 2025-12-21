@@ -13,9 +13,11 @@ export default new HoudiniClient({
   throwOnError: {
     operations: ['all'],
     error: (errors) => {
-      errors.forEach((err) => {
-        toasts.error(err.message);
-      });
+      const message = errors.map((err) => err.message).join('. ');
+      if (typeof window !== 'undefined') {
+        toasts.error(message);
+      }
+      return new Error(message);
     },
   },
 });

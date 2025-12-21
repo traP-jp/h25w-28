@@ -433,6 +433,55 @@ export class MessagesService {
     };
   }
 
+  async getAttachmentsByChannel(channelId: string, first: number = 200): Promise<any[]> {
+    const records = await this.db
+      .selectFrom('message_attachments as ma')
+      .innerJoin('messages as m', 'm.id', 'ma.message_id')
+      .where('m.channel_id', '=', channelId)
+      .where('m.is_tombstone', '=', 0)
+      .select([
+        'ma.id',
+        'ma.message_id',
+        'm.author_id',
+        'ma.image_key',
+        'ma.thumbnail_key',
+        'ma.width',
+        'ma.height',
+        'ma.mime_type',
+        'ma.file_size',
+        'ma.geohash',
+        'ma.uploaded_at',
+      ])
+      .orderBy('ma.uploaded_at', 'desc')
+      .limit(first)
+      .execute();
+
+    return Promise.all(
+      records.map(async (record) => {
+        const { imageUrl, thumbnailUrl } = await this.getAttachmentUrls({
+          image_key: record.image_key,
+          thumbnail_key: record.thumbnail_key,
+        });
+
+        return {
+          id: record.id,
+          messageId: record.message_id,
+          authorId: record.author_id,
+          imageKey: record.image_key,
+          imageUrl,
+          thumbnailKey: record.thumbnail_key,
+          thumbnailUrl,
+          width: record.width,
+          height: record.height,
+          mimeType: record.mime_type,
+          fileSize: record.file_size,
+          geohash: record.geohash,
+          uploadedAt: record.uploaded_at,
+        };
+      })
+    );
+  }
+
   async getThreadReplies(parentMessageId: string, first: number = 20, after?: string) {
     let query = this.db.selectFrom('messages')
       .selectAll()
