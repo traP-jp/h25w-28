@@ -22,6 +22,7 @@
   let selectedDepth = 0;
   let depthOverflow = false;
   let canCreateChannel = false;
+  let visibleChannelIds = new Set<string>();
 
   $: parentMap = new Map(
     channels.map((channel) => [channel.id, channel.parentId]),
@@ -74,19 +75,36 @@
   const isChannelExpanded = (id: string) =>
     activeAncestorIds.has(id) || expandedChannelIds.has(id);
 
-  const isNodeVisible = (channel: FlatChannel): boolean => {
-    if (!channel.parentId) {
-      return true;
+  const areAncestorsExpanded = (
+    channel: FlatChannel,
+    parentLookup: Map<string, string | undefined>,
+    expanded: Set<string>,
+    activeAncestors: Set<string>,
+  ) => {
+    let ancestorId = channel.parentId;
+    while (ancestorId) {
+      if (!activeAncestors.has(ancestorId) && !expanded.has(ancestorId)) {
+        return false;
+      }
+      ancestorId = parentLookup.get(ancestorId);
     }
-    const parent = channelMap.get(channel.parentId);
-    if (!parent) {
-      return true;
-    }
-    if (!isNodeVisible(parent)) {
-      return false;
-    }
-    return isChannelExpanded(parent.id);
+    return true;
   };
+
+  $: visibleChannelIds = new Set(
+    channels
+      .filter(
+        (channel) =>
+          !channel.parentId ||
+          areAncestorsExpanded(
+            channel,
+            parentMap,
+            expandedChannelIds,
+            activeAncestorIds,
+          ),
+      )
+      .map((channel) => channel.id),
+  );
 
   const handleCreateChannel = () => {
     const trimmedName = newChannelName.trim();
@@ -130,7 +148,7 @@
     >
       <ul class="space-y-1 text-sm text-gray-600 dark:text-slate-200">
         {#each channels as channel (channel.id)}
-          {#if isNodeVisible(channel)}
+          {#if visibleChannelIds.has(channel.id)}
             <li>
               <div
                 class="flex items-center gap-2 rounded-lg px-3 py-2 transition hover:bg-gray-50 dark:hover:bg-slate-700"
