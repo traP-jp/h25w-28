@@ -4,7 +4,7 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { createDb } from '@federation/db';
 import { getS3Client } from '@federation/s3';
-import { MessageResolver } from './message.resolver';
+import { MessageResolver, MessageAttachmentResolver } from './message.resolver';
 import { ChannelResolver } from './channel.resolver';
 import { SubscriptionResolver } from './subscription.resolver';
 import { MessagesService } from './messages.service';
@@ -28,6 +28,7 @@ import { MessagesDatabase } from './db/types';
   ],
   providers: [
     MessageResolver,
+    MessageAttachmentResolver,
     ChannelResolver,
     SubscriptionResolver,
     MessagesService,

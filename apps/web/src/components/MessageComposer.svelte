@@ -2,18 +2,18 @@
   import { createEventDispatcher } from 'svelte';
 
   const dispatch = createEventDispatcher<{
-    submit: { content: string };
+    submit: { content: string; files: File[] };
   }>();
 
   let messageText = '';
-  let attachedFiles: string[] = [];
+  let attachedFiles: File[] = [];
 
   const handleFileChange = (event: Event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) {
       return;
     }
-    attachedFiles = Array.from(target.files || []).map((file) => file.name);
+    attachedFiles = Array.from(target.files || []);
   };
 
   const handleMessageSubmit = (event: SubmitEvent) => {
@@ -21,7 +21,7 @@
     if (!messageText.trim() && attachedFiles.length === 0) {
       return;
     }
-    dispatch('submit', { content: messageText });
+    dispatch('submit', { content: messageText, files: attachedFiles });
     messageText = '';
     attachedFiles = [];
     const form = event.currentTarget as HTMLFormElement | null;

@@ -3,7 +3,7 @@
  */
 
 export type S3Config = {
-  endpoint: string;
+  endpoint?: string;
   region: string;
   accessKeyId: string;
   secretAccessKey: string;

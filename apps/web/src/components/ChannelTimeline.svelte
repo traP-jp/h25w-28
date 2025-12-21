@@ -7,7 +7,7 @@
   export let messages: Message[] = [];
 
   const dispatch = createEventDispatcher<{
-    post: { content: string };
+    post: { content: string; files: File[] };
   }>();
 </script>
 

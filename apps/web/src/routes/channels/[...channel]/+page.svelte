@@ -55,21 +55,71 @@
     })
     .filter((m): m is Message => m !== null);
 
+  /* eslint-disable @typescript-eslint/no-unused-vars */
   const postMessageMutation = graphql(`
-    mutation PostMessageOnPage($channelId: ID!, $content: String!) {
-      postMessage(input: { channelId: $channelId, content: $content }) {
+    mutation PostMessageOnPage($channelId: ID!, $content: String!, $attachmentKeys: [String!]) {
+      postMessage(input: { channelId: $channelId, content: $content, attachmentKeys: $attachmentKeys }) {
         id
       }
     }
   `);
 
-  async function handlePostMessage(event: CustomEvent<{ content: string }>) {
+  const generateUploadUrlMutation = graphql(`
+    mutation GenerateUploadUrlOnPage($input: AttachmentUploadInput!) {
+      generateMessageAttachmentUploadUrl(input: $input) {
+        uploadUrl
+        objectKey
+      }
+    }
+  `);
+
+  async function handlePostMessage(event: CustomEvent<{ content: string; files: File[] }>) {
     if (!channel?.id || !data.ChannelPage) return;
+    
+    const { content, files } = event.detail;
+    const attachmentKeys: string[] = [];
+
     try {
+      // 1. Upload files
+      if (files && files.length > 0) {
+        for (const file of files) {
+          const result = await generateUploadUrlMutation.mutate({
+            input: {
+              filename: file.name,
+              contentType: file.type || 'application/octet-stream',
+              fileSize: file.size,
+            },
+          });
+
+          if (result.data?.generateMessageAttachmentUploadUrl) {
+            const { uploadUrl, objectKey } = result.data.generateMessageAttachmentUploadUrl;
+            
+            // Upload to S3 directly
+            const uploadRes = await fetch(uploadUrl, {
+              method: 'PUT',
+              body: file,
+              headers: {
+                'Content-Type': file.type || 'application/octet-stream',
+              },
+            });
+
+            if (!uploadRes.ok) {
+              console.error('Failed to upload file:', await uploadRes.text());
+              continue;
+            }
+            
+            attachmentKeys.push(objectKey);
+          }
+        }
+      }
+
+      // 2. Post message
       await postMessageMutation.mutate({
         channelId: channel.id,
-        content: event.detail.content,
+        content: content,
+        attachmentKeys: attachmentKeys.length > 0 ? attachmentKeys : undefined,
       });
+
       // Refresh messages
       await data.ChannelPage.fetch({
         policy: CachePolicy.NetworkOnly,
@@ -77,6 +127,7 @@
       });
     } catch (e) {
       console.error(e);
+      alert('Failed to send message: ' + (e as Error).message);
     }
   }
 </script>

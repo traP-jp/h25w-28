@@ -33,17 +33,7 @@ export class MessageResolver {
         return this.messageService.getAttachments(message.id);
     }
 
-    @ResolveField(() => String)
-    async imageUrl(@Parent() attachment: any) {
-        const urls = await this.messageService.getAttachmentUrls(attachment);
-        return urls.imageUrl;
-    }
 
-    @ResolveField(() => String)
-    async thumbnailUrl(@Parent() attachment: any) {
-        const urls = await this.messageService.getAttachmentUrls(attachment);
-        return urls.thumbnailUrl;
-    }
 
     @ResolveField('threadReplies', () => [Message])
     async resolveThreadReplies(@Parent() message: Message) {
@@ -189,5 +179,47 @@ export class MessageResolver {
         @Args('input') input: AttachmentUploadInput
     ) {
         return this.messageService.generateAttachmentUploadUrl(input.filename, input.contentType, input.fileSize);
+    }
+}
+
+@Resolver(() => MessageAttachment)
+export class MessageAttachmentResolver {
+    constructor(private messageService: MessagesService) { }
+
+    @ResolveField(() => String)
+    imageKey(@Parent() attachment: any) {
+        return attachment.image_key;
+    }
+
+    @ResolveField(() => String)
+    thumbnailKey(@Parent() attachment: any) {
+        return attachment.thumbnail_key;
+    }
+
+    @ResolveField(() => String)
+    async imageUrl(@Parent() attachment: any) {
+        const urls = await this.messageService.getAttachmentUrls(attachment);
+        return urls.imageUrl;
+    }
+
+    @ResolveField(() => String)
+    async thumbnailUrl(@Parent() attachment: any) {
+        const urls = await this.messageService.getAttachmentUrls(attachment);
+        return urls.thumbnailUrl;
+    }
+
+    @ResolveField(() => String)
+    mimeType(@Parent() attachment: any) {
+        return attachment.mime_type;
+    }
+
+    @ResolveField(() => Int)
+    fileSize(@Parent() attachment: any) {
+        return attachment.file_size;
+    }
+
+    @ResolveField(() => Date)
+    uploadedAt(@Parent() attachment: any) {
+        return attachment.uploaded_at;
     }
 }
