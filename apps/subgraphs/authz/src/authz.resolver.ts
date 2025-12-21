@@ -6,6 +6,7 @@ export class AuthzResolver {
   private userRoles: Record<string, string[]> = {
     '1': ['admin', 'user'],
     '2': ['user'],
+    'dev-user': ['admin', 'user'],
   };
 
   @Query(() => [String])

@@ -71,7 +71,10 @@
         content: event.detail.content,
       });
       // Refresh messages
-      await data.ChannelPage.fetch({ policy: CachePolicy.NetworkOnly });
+      await data.ChannelPage.fetch({
+        policy: CachePolicy.NetworkOnly,
+        variables: { channel: channel.path },
+      });
     } catch (e) {
       console.error(e);
       alert('Failed to post message');
