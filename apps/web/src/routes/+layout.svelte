@@ -1,42 +1,115 @@
-<script>
-  import "../app.css";
+<script lang="ts">
+  import '../app.css';
   import { page } from '$app/stores';
 
-  $: currentPath = $page.url.pathname;
+  import ChannelList from '../components/ChannelList.svelte';
+  import { channels, normalizePath } from '../data/channels';
+
+  const quickLinks = [
+    { name: 'Dashboard', path: '/' },
+    { name: 'Events', path: '/events' },
+    { name: 'Groups', path: '/groups' },
+    { name: 'Expenses', path: '/expenses' },
+    { name: 'Albums', path: '/albums' },
+  ];
+
+  let sidebarOpen = false;
+  let currentPath = '/';
+
+  $: currentPath = normalizePath($page.url.pathname);
 </script>
 
 <div class="min-h-screen bg-gray-50">
-  <nav class="bg-white border-b border-gray-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex justify-between h-16">
-        <div class="flex">
-          <div class="flex-shrink-0 flex items-center">
-            <span class="text-xl font-bold text-indigo-600">Proxima</span>
-          </div>
-          <div class="hidden sm:-my-px sm:ml-6 sm:flex sm:space-x-8">
-            <a href="/" class="{currentPath === '/' ? 'border-indigo-500 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'} inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-              Dashboard
-            </a>
-            <a href="/events" class="{currentPath.startsWith('/events') ? 'border-indigo-500 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'} inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-              Events
-            </a>
-            <a href="/groups" class="{currentPath.startsWith('/groups') ? 'border-indigo-500 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'} inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-              Groups
-            </a>
-            <a href="/expenses" class="{currentPath.startsWith('/expenses') ? 'border-indigo-500 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'} inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-              Expenses
-            </a>
-            <a href="/albums" class="{currentPath.startsWith('/albums') ? 'border-indigo-500 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'} inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-              Albums
-            </a>
-          </div>
-        </div>
+  <nav class="border-b border-gray-200 bg-white">
+    <div
+      class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8"
+    >
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          class="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 lg:hidden"
+          aria-label="Open channel navigation"
+          on:click={() => (sidebarOpen = true)}
+        >
+          <svg
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M4 7h16M4 12h16M4 17h16"
+            />
+          </svg>
+        </button>
+        <span class="text-xl font-bold text-indigo-600">Proxima</span>
+        <span class="text-sm text-gray-500">Text SNS</span>
       </div>
+      <p
+        class="hidden text-xs uppercase tracking-widest text-gray-400 lg:block"
+      >
+        Channels keep URLs
+      </p>
     </div>
   </nav>
 
-  <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-    <slot />
-  </main>
-</div>
+  {#if sidebarOpen}
+    <div
+      class="fixed inset-0 z-20 bg-black/40 lg:hidden"
+      on:click={() => (sidebarOpen = false)}
+      aria-hidden="true"
+    ></div>
+  {/if}
 
+  <div class="relative mx-auto flex max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
+    <aside
+      class={`fixed inset-y-0 left-0 z-30 w-full max-w-xs border-r border-gray-200 bg-white p-4 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 lg:w-72 lg:border-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      aria-label="Channel navigation"
+    >
+      <div class="flex h-full flex-col gap-4">
+        <div class="flex items-center justify-between lg:hidden">
+          <span class="text-sm font-semibold text-gray-700">Channels</span>
+          <button
+            type="button"
+            class="text-gray-500 hover:text-gray-700"
+            on:click={() => (sidebarOpen = false)}
+            aria-label="Close channel navigation"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+
+        <section
+          class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+        >
+          <p
+            class="text-xs font-semibold uppercase tracking-wide text-gray-500"
+          >
+            Quick navigation
+          </p>
+          <div class="mt-3 grid gap-2">
+            {#each quickLinks as link}
+              <a
+                href={link.path}
+                class="block rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900"
+              >
+                {link.name}
+              </a>
+            {/each}
+          </div>
+        </section>
+        <ChannelList {channels} {currentPath} />
+      </div>
+    </aside>
+
+    <div class="flex flex-1 flex-col gap-6">
+      <main class="flex-1">
+        <slot />
+      </main>
+    </div>
+  </div>
+</div>
