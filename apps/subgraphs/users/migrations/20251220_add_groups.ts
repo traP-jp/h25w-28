@@ -4,49 +4,6 @@
 import { Kysely, sql } from 'kysely';
 
 export async function up(db: Kysely<any>): Promise<void> {
-  // Update users table - add new columns
-  await db.schema
-    .alterTable('users')
-    .addColumn('username', 'varchar(255)')
-    .execute();
-
-  await db.schema
-    .alterTable('users')
-    .addColumn('display_name', 'varchar(255)')
-    .execute();
-
-  await db.schema
-    .alterTable('users')
-    .addColumn('avatar_url', 'text')
-    .execute();
-
-  await db.schema
-    .alterTable('users')
-    .addColumn('created_at', 'timestamp', (col) =>
-      col.defaultTo(sql`CURRENT_TIMESTAMP`).notNull()
-    )
-    .execute();
-
-  await db.schema
-    .alterTable('users')
-    .addColumn('updated_at', 'timestamp', (col) =>
-      col.defaultTo(sql`CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`).notNull()
-    )
-    .execute();
-
-  // Set username from name for existing users
-  await sql`UPDATE users SET username = name WHERE username IS NULL`.execute(db);
-
-  // Make username not null and unique
-  await db.schema
-    .alterTable('users')
-    .modifyColumn('username', 'varchar(255)', (col) => col.notNull())
-    .execute();
-
-  await db.schema
-    .alterTable('users')
-    .addUniqueConstraint('users_username_unique', ['username'])
-    .execute();
 
   // Create groups table
   await db.schema
@@ -109,10 +66,4 @@ export async function down(db: Kysely<any>): Promise<void> {
   await db.schema.dropTable('group_memberships').execute();
   await db.schema.dropTable('groups').execute();
 
-  // Remove added columns from users
-  await db.schema.alterTable('users').dropColumn('username').execute();
-  await db.schema.alterTable('users').dropColumn('display_name').execute();
-  await db.schema.alterTable('users').dropColumn('avatar_url').execute();
-  await db.schema.alterTable('users').dropColumn('created_at').execute();
-  await db.schema.alterTable('users').dropColumn('updated_at').execute();
 }
