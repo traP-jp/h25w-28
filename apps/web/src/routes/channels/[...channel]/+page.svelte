@@ -6,32 +6,9 @@
   import type { PageData } from './$houdini';
 
   export let data: PageData & { channelPath: string };
+
   $: ({ ChannelPage } = data);
-
-  const postMessageMutation = graphql(`
-    mutation PostMessageOnPage($channelId: ID!, $content: String!) {
-      postMessage(input: { channelId: $channelId, content: $content }) {
-        id
-      }
-    }
-  `);
-
-  async function handlePostMessage(event: CustomEvent<{ content: string }>) {
-    if (!channel?.id) return;
-    try {
-      await postMessageMutation.mutate({
-        channelId: channel.id,
-        content: event.detail.content,
-      });
-      // Refresh messages
-      await ChannelPage.fetch({ policy: CachePolicy.NetworkOnly });
-    } catch (e) {
-      console.error(e);
-      alert('Failed to post message');
-    }
-  }
-
-  $: fetchedChannel = $ChannelPage.data?.channelByPath;
+  $: fetchedChannel = ChannelPage ? $ChannelPage.data?.channelByPath : null;
   $: channel = fetchedChannel
     ? ({
         id: fetchedChannel.id,
@@ -46,7 +23,7 @@
     : undefined;
 
   $: messages =
-    fetchedChannel?.messages.edges.map((edge) => ({
+    fetchedChannel?.messages.edges.map((edge: any) => ({
       id: edge.node.id,
       content: edge.node.content,
       createdAt: edge.node.createdAt,
@@ -55,7 +32,7 @@
         username: 'unknown',
         displayName: undefined,
       },
-      attachments: edge.node.attachments?.map((attachment) => ({
+      attachments: edge.node.attachments?.map((attachment: any) => ({
         id: attachment.id,
         label: attachment.imageKey,
         thumbnailUrl: attachment.thumbnailUrl,
@@ -65,6 +42,29 @@
         fileSize: attachment.fileSize,
       })),
     })) ?? [];
+
+  const postMessageMutation = graphql(`
+    mutation PostMessageOnPage($channelId: ID!, $content: String!) {
+      postMessage(input: { channelId: $channelId, content: $content }) {
+        id
+      }
+    }
+  `);
+
+  async function handlePostMessage(event: CustomEvent<{ content: string }>) {
+    if (!channel?.id || !data.ChannelPage) return;
+    try {
+      await postMessageMutation.mutate({
+        channelId: channel.id,
+        content: event.detail.content,
+      });
+      // Refresh messages
+      await data.ChannelPage.fetch({ policy: CachePolicy.NetworkOnly });
+    } catch (e) {
+      console.error(e);
+      alert('Failed to post message');
+    }
+  }
 </script>
 
 {#if channel}

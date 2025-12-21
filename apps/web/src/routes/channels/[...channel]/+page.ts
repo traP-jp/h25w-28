@@ -1,5 +1,6 @@
 import { normalizePath } from '../../../data/channels';
-import type { PageLoad, PageLoadEvent } from './$types';
+import type { PageLoadEvent } from './$types';
+import type { PageLoad } from './$houdini';
 import type { ChannelPage$input } from '$houdini';
 
 export const _ChannelPageVariables = ({
