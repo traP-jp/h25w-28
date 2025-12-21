@@ -67,24 +67,25 @@ type AttachmentUploadPayload
 }
 
 type Channel
+  @join__type(graph: EVENTS, key: "id")
   @join__type(graph: MESSAGES, key: "id")
 {
   id: ID!
-  name: String!
-  description: String
-  parentChannel: Channel
-  parentId: ID
-  depth: Int!
-  path: String!
-  childChannels: [Channel!]!
-  messages(first: Int, after: String, orderBy: MessageOrderBy): MessageConnection!
-  messageCount: Int!
-  lastActivity: DateTime
-  createdBy: User
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  isArchived: Boolean!
-  archivedAt: DateTime
+  name: String! @join__field(graph: MESSAGES)
+  description: String @join__field(graph: MESSAGES)
+  parentChannel: Channel @join__field(graph: MESSAGES)
+  parentId: ID @join__field(graph: MESSAGES)
+  depth: Int! @join__field(graph: MESSAGES)
+  path: String! @join__field(graph: MESSAGES)
+  childChannels: [Channel!]! @join__field(graph: MESSAGES)
+  messages(first: Int, after: String, orderBy: MessageOrderBy): MessageConnection! @join__field(graph: MESSAGES)
+  messageCount: Int! @join__field(graph: MESSAGES)
+  lastActivity: DateTime @join__field(graph: MESSAGES)
+  createdBy: User @join__field(graph: MESSAGES)
+  createdAt: DateTime! @join__field(graph: MESSAGES)
+  updatedAt: DateTime! @join__field(graph: MESSAGES)
+  isArchived: Boolean! @join__field(graph: MESSAGES)
+  archivedAt: DateTime @join__field(graph: MESSAGES)
 }
 
 input CreateAlbumInput
@@ -113,6 +114,7 @@ input CreateEventInput
   location: String
   isOpenParticipation: Boolean! = false
   organizerGroupId: ID
+  relatedChannelId: ID
   invitedGroupIds: [ID!]
   participantIds: [ID!]
 }
@@ -158,6 +160,7 @@ type Event
   isOpenParticipation: Boolean! @join__field(graph: EVENTS)
   organizer: User! @join__field(graph: EVENTS)
   organizerGroup: Group @join__field(graph: EVENTS)
+  relatedChannel: Channel @join__field(graph: EVENTS)
   externalAdmins: [User!]! @join__field(graph: EVENTS)
   invitedGroups: [Group!]! @join__field(graph: EVENTS)
   invitations: [EventInvitation!]! @join__field(graph: EVENTS)
@@ -606,6 +609,7 @@ input UpdateEventInput
   endDate: DateTime
   location: String
   isOpenParticipation: Boolean
+  relatedChannelId: ID
 }
 
 input UpdateExpenseInput

@@ -18,6 +18,13 @@ export class Group {
   id!: string;
 }
 
+@ObjectType()
+@Directive('@key(fields: "id")')
+export class Channel {
+  @Field(() => ID)
+  id!: string;
+}
+
 // Event Status
 export enum InvitationStatus {
   PENDING = 'PENDING',
@@ -70,6 +77,9 @@ export class Event {
 
   @Field(() => Group, { nullable: true })
   organizerGroup?: Group;
+
+  @Field(() => Channel, { nullable: true })
+  relatedChannel?: Channel;
 
   @Field(() => [User])
   externalAdmins!: User[];

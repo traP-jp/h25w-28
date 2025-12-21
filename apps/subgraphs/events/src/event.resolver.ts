@@ -10,6 +10,7 @@ import {
   EventParticipation,
   User,
   Group,
+  Channel,
   InvitationStatus,
   ParticipationSource
 } from './entities';
@@ -92,6 +93,7 @@ export class EventResolver {
         is_open_participation: input.isOpenParticipation || false,
         organizer_id: auth.userId,
         organizer_group_id: input.organizerGroupId || null,
+        related_channel_id: input.relatedChannelId || null,
         created_at: now,
         updated_at: now,
       })
@@ -165,6 +167,7 @@ export class EventResolver {
     if (input.endDate !== undefined) updateData.end_date = input.endDate;
     if (input.location !== undefined) updateData.location = input.location;
     if (input.isOpenParticipation !== undefined) updateData.is_open_participation = input.isOpenParticipation;
+    if (input.relatedChannelId !== undefined) updateData.related_channel_id = input.relatedChannelId;
 
     await db
       .updateTable('events')
@@ -427,6 +430,12 @@ export class EventResolver {
     return groupId ? { id: groupId } as Group : null;
   }
 
+  @ResolveField(() => Channel, { nullable: true })
+  relatedChannel(@Parent() event: Event & { relatedChannelId?: string }): Channel | null {
+    const channelId = event.relatedChannelId || event.relatedChannel?.id;
+    return channelId ? { id: channelId } as Channel : null;
+  }
+
   @ResolveField(() => [EventInvitation])
   async invitations(
     @Parent() event: Event,
@@ -476,8 +485,9 @@ export class EventResolver {
       isOpenParticipation: row.is_open_participation,
       organizerId: row.organizer_id,
       organizerGroupId: row.organizer_group_id,
+      relatedChannelId: row.related_channel_id,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
-    } as Event & { organizerId: string; organizerGroupId?: string };
+    } as Event & { organizerId: string; organizerGroupId?: string; relatedChannelId?: string };
   }
 }

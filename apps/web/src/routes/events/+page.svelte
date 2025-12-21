@@ -21,11 +21,23 @@
         organizerGroup {
           name
         }
+        relatedChannel {
+          id
+        }
         participants {
           user {
             displayName
           }
         }
+      }
+    }
+  `);
+
+  const createChannelMutation = graphql(`
+    mutation CreateChannelOnEventPage($input: CreateChannelInput!) {
+      createChannel(input: $input) {
+        id
+        name
       }
     }
   `);
@@ -45,6 +57,9 @@
     organizerGroupId: '',
     invitedGroupIds: [] as string[],
     participantIds: [] as string[],
+    relatedChannelId: '',
+    createChannelName: '',
+    createChannelParentId: '',
   };
 
   function formatDate(dateStr: any) {
@@ -54,12 +69,34 @@
 
   async function handleCreateEvent() {
     try {
+      let finalChannelId = newEvent.relatedChannelId;
+
+      if (newEvent.createChannelName) {
+        // Create new channel
+        const channelRes = await createChannelMutation.mutate({
+          input: {
+            name: newEvent.createChannelName,
+            description: `Channel for event: ${newEvent.title}`,
+            parentId: newEvent.createChannelParentId || null,
+          },
+        });
+        if (channelRes.data?.createChannel?.id) {
+          finalChannelId = channelRes.data.createChannel.id;
+        }
+      }
+
       await createEventMutation.mutate({
         input: {
-          ...newEvent,
+          title: newEvent.title,
+          description: newEvent.description,
           startDate: new Date(newEvent.startDate).toISOString(),
           endDate: new Date(newEvent.endDate).toISOString(),
+          location: newEvent.location,
+          isOpenParticipation: newEvent.isOpenParticipation,
           organizerGroupId: newEvent.organizerGroupId || null,
+          invitedGroupIds: newEvent.invitedGroupIds,
+          participantIds: newEvent.participantIds,
+          relatedChannelId: finalChannelId || null,
         },
       });
       showModal = false;
@@ -73,6 +110,9 @@
         organizerGroupId: '',
         invitedGroupIds: [],
         participantIds: [],
+        relatedChannelId: '',
+        createChannelName: '',
+        createChannelParentId: '',
       };
       await EventsPage.fetch({ policy: CachePolicy.NetworkOnly });
     } catch (e) {
@@ -254,6 +294,63 @@
             <label for="open" class="ml-2 block text-sm text-gray-900"
               >Open Participation</label
             >
+          </div>
+          
+          <div class="space-y-4 pt-4 border-t border-gray-200">
+            <h4 class="text-sm font-medium text-gray-900">Related Channel</h4>
+            <div>
+              <label for="relChannel" class="block text-sm font-medium text-gray-700">Select Existing Channel</label>
+              <select
+                id="relChannel"
+                bind:value={newEvent.relatedChannelId}
+                disabled={!!newEvent.createChannelName}
+                class="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 bg-white shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md disabled:bg-gray-100 disabled:text-gray-500"
+              >
+                <option value="">None</option>
+                {#each $EventsPage.data?.allChannels || [] as channel}
+                  <option value={channel.id}>{channel.name}</option>
+                {/each}
+              </select>
+            </div>
+            
+            <div class="relative">
+              <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                <div class="w-full border-t border-gray-300"></div>
+              </div>
+              <div class="relative flex justify-center">
+                <span class="px-2 bg-white text-sm text-gray-500">OR</span>
+              </div>
+            </div>
+
+            <div>
+              <label for="newChannelName" class="block text-sm font-medium text-gray-700">Create New Channel</label>
+              <input
+                type="text"
+                id="newChannelName"
+                bind:value={newEvent.createChannelName}
+                disabled={!!newEvent.relatedChannelId}
+                placeholder="Enter channel name"
+                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm disabled:bg-gray-100 disabled:text-gray-500"
+              />
+              <p class="mt-1 text-xs text-gray-500">Leaving this blank will not create a new channel.</p>
+            </div>
+
+            {#if newEvent.createChannelName}
+              <div class="pl-4 border-l-2 border-indigo-100">
+                <label for="newChannelParent" class="block text-sm font-medium text-gray-700">Parent Channel (Optional)</label>
+                <select
+                  id="newChannelParent"
+                  bind:value={newEvent.createChannelParentId}
+                  class="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 bg-white shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                >
+                  <option value="">No Parent (Top Level)</option>
+                  {#each $EventsPage.data?.allChannels || [] as channel}
+                    <option value={channel.id}>{channel.name} ({channel.id})</option>
+                  {/each}
+                </select>
+                <p class="mt-1 text-xs text-gray-500">Where should this new channel be located?</p>
+              </div>
+            {/if}
           </div>
 
           <details class="group">

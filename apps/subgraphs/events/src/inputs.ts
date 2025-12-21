@@ -26,6 +26,9 @@ export class CreateEventInput {
   @Field(() => ID, { nullable: true })
   organizerGroupId?: string;
 
+  @Field(() => ID, { nullable: true })
+  relatedChannelId?: string;
+
   @Field(() => [ID], { nullable: true })
   invitedGroupIds?: string[];
 
@@ -52,6 +55,9 @@ export class UpdateEventInput {
 
   @Field({ nullable: true })
   isOpenParticipation?: boolean;
+
+  @Field(() => ID, { nullable: true })
+  relatedChannelId?: string;
 }
 
 @InputType()
