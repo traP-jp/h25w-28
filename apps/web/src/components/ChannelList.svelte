@@ -1,9 +1,14 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { browser } from '$app/environment';
   import type { FlatChannel } from './types';
-  import { graphql } from '$houdini';
+  import { graphql, CachePolicy } from '$houdini';
 
   export let currentPath = '/';
+
+  onMount(() => {
+      getAllChannels.fetch();
+  });
 
   const getAllChannels = graphql(`
     query GetAllChannels {
@@ -63,7 +68,7 @@
           // Invalidate or refetch is simplest. 
           // Or append manually. Houdini cache might handle this if configured?
           // For now, let's just refetch to be safe/easy.
-          getAllChannels.fetch();
+          getAllChannels.fetch({ policy: CachePolicy.NetworkOnly });
       });
   }
 
@@ -185,7 +190,7 @@
         // Subscription will pick it up or we refetch implicitly?
         // createChannelMutation result can be used to update cache if manual.
         // For now rely on subscription or refetch.
-        getAllChannels.fetch();
+        getAllChannels.fetch({ policy: CachePolicy.NetworkOnly });
         
         newChannelName = '';
         selectedParentId = '';

@@ -39,13 +39,15 @@ export class ChannelResolver {
         return this.channelsService.findAll();
     }
     @Mutation(() => Channel)
-    @RequireRoles('user', 'admin')
     async createChannel(
         @Args('input') input: CreateChannelInput,
         @Context() context: { auth: AuthContext }
     ) {
+        if (!context.auth) {
+            throw new ForbiddenException('Authentication required');
+        }
 
-        const channel = this.channelsService.createChannel({
+        const channel = await this.channelsService.createChannel({
             ...input,
             createdById: context.auth.userId
         });
@@ -53,7 +55,6 @@ export class ChannelResolver {
         pubsub.publish(MESSAGE_EVENTS.CHANNEL_CREATED, { channel });
 
         return channel;
-
     }
 
     @Mutation(() => Channel)
@@ -112,6 +113,19 @@ export class ChannelResolver {
     async createdBy(@Parent() channel: Channel) {
         const ch = channel as any;
         return { __typename: 'User', id: ch.created_by_id };
+    }
+
+    @ResolveField(() => ID, { nullable: true })
+    parentId(@Parent() channel: Channel) {
+        const ch = channel as any;
+        return ch.parent_id;
+    }
+
+    @ResolveField(() => Date)
+    createdAt(@Parent() channel: Channel) {
+        const ch = channel as any;
+        // Kysely returns date objects for timestamps usually, but just in case
+        return ch.created_at;
     }
 
     @ResolveField(() => [Channel])

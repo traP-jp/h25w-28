@@ -73,6 +73,7 @@ type Channel
   name: String!
   description: String
   parentChannel: Channel
+  parentId: ID
   depth: Int!
   path: String!
   childChannels: [Channel!]!

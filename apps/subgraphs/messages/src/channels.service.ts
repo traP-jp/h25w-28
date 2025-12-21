@@ -36,7 +36,7 @@ export class ChannelsService {
     }
 
     // Check duplicate
-    let uniqueCheck = this.db.selectFrom('channels').where('name', '=', name);
+    let uniqueCheck = this.db.selectFrom('channels').selectAll().where('name', '=', name);
     if (parentId) {
       uniqueCheck = uniqueCheck.where('parent_id', '=', parentId);
     } else {
@@ -76,7 +76,7 @@ export class ChannelsService {
         }
 
         // Check duplicate
-        let uniqueCheck = trx.selectFrom('channels').where('name', '=', name);
+        let uniqueCheck = trx.selectFrom('channels').selectAll().where('name', '=', name);
         if (channel.parent_id) {
           uniqueCheck = uniqueCheck.where('parent_id', '=', channel.parent_id);
         } else {
