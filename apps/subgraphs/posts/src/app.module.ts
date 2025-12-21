@@ -14,7 +14,7 @@ import { PostResolver } from './post.resolver';
       context: ({ req }: { req: any }) => {
         const auth = getAuthContextFromHeaders(req.headers as Record<string, string>);
         const loaders = {
-           _noop: createLoader(async (keys) => keys as any),
+          _noop: createLoader(async (keys) => keys as any),
         };
         return { auth, loaders };
       },
@@ -26,4 +26,4 @@ import { PostResolver } from './post.resolver';
     RolesGuard,
   ],
 })
-export class AppModule {}
+export class AppModule { }

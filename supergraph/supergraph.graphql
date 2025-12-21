@@ -4,6 +4,7 @@ schema
 {
   query: Query
   mutation: Mutation
+  subscription: Subscription
 }
 
 directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
@@ -50,12 +51,55 @@ type Album
   updatedAt: DateTime!
 }
 
+input AttachmentUploadInput
+  @join__type(graph: MESSAGES)
+{
+  filename: String!
+  contentType: String!
+  fileSize: Float!
+}
+
+type AttachmentUploadPayload
+  @join__type(graph: MESSAGES)
+{
+  uploadUrl: String!
+  objectKey: String!
+}
+
+type Channel
+  @join__type(graph: MESSAGES, key: "id")
+{
+  id: ID!
+  name: String!
+  description: String
+  parentChannel: Channel
+  depth: Int!
+  path: String!
+  childChannels: [Channel!]!
+  messages(first: Int, after: String, orderBy: MessageOrderBy): MessageConnection!
+  messageCount: Int!
+  lastActivity: DateTime
+  createdBy: User
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  isArchived: Boolean!
+  archivedAt: DateTime
+}
+
 input CreateAlbumInput
   @join__type(graph: ALBUMS)
 {
   eventId: ID!
   title: String
   description: String
+}
+
+input CreateChannelInput
+  @join__type(graph: MESSAGES)
+{
+  name: String!
+  description: String
+  parentId: ID
 }
 
 input CreateEventInput
@@ -96,6 +140,7 @@ scalar DateTime
   @join__type(graph: ALBUMS)
   @join__type(graph: EVENTS)
   @join__type(graph: EXPENSES)
+  @join__type(graph: MESSAGES)
   @join__type(graph: USERS)
 
 type Event
@@ -275,6 +320,7 @@ enum join__Graph {
   AUTHZ @join__graph(name: "authz", url: "http://localhost:4003/graphql")
   EVENTS @join__graph(name: "events", url: "http://localhost:4004/graphql")
   EXPENSES @join__graph(name: "expenses", url: "http://localhost:4005/graphql")
+  MESSAGES @join__graph(name: "messages", url: "http://localhost:4007/graphql")
   POSTS @join__graph(name: "posts", url: "http://localhost:4002/graphql")
   USERS @join__graph(name: "users", url: "http://localhost:4001/graphql")
 }
@@ -293,10 +339,88 @@ enum link__Purpose {
   EXECUTION
 }
 
+type Message
+  @join__type(graph: MESSAGES, key: "id")
+{
+  id: ID!
+  channel: Channel!
+  content: String!
+  attachments: [MessageAttachment!]!
+  parentMessage: Message
+  isThreadRoot: Boolean!
+  threadReplies: [Message!]!
+  threadReplyCount: Int!
+  author: User!
+  isEdited: Boolean!
+  editedAt: DateTime
+  editHistory: [MessageEdit!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  isTombstone: Boolean!
+  imageUrl: String!
+  thumbnailUrl: String!
+}
+
+type MessageAttachment
+  @join__type(graph: MESSAGES)
+{
+  id: ID!
+  message: Message!
+  imageKey: String!
+  imageUrl: String!
+  thumbnailKey: String!
+  thumbnailUrl: String!
+  width: Int
+  height: Int
+  mimeType: String!
+  fileSize: Int!
+  geohash: String
+  uploadedAt: DateTime!
+}
+
+type MessageConnection
+  @join__type(graph: MESSAGES)
+{
+  edges: [MessageEdge!]!
+  pageInfo: PageInfo!
+}
+
+type MessageDeletedPayload
+  @join__type(graph: MESSAGES)
+{
+  id: ID!
+  channelId: ID!
+  parentMessageId: ID
+}
+
+type MessageEdge
+  @join__type(graph: MESSAGES)
+{
+  node: Message!
+  cursor: String!
+}
+
+type MessageEdit
+  @join__type(graph: MESSAGES)
+{
+  id: ID!
+  message: Message!
+  previousContent: String!
+  editedAt: DateTime!
+}
+
+enum MessageOrderBy
+  @join__type(graph: MESSAGES)
+{
+  CREATED_AT_ASC @join__enumValue(graph: MESSAGES)
+  CREATED_AT_DESC @join__enumValue(graph: MESSAGES)
+}
+
 type Mutation
   @join__type(graph: ALBUMS)
   @join__type(graph: EVENTS)
   @join__type(graph: EXPENSES)
+  @join__type(graph: MESSAGES)
   @join__type(graph: USERS)
 {
   createAlbum(input: CreateAlbumInput!): Album! @join__field(graph: ALBUMS)
@@ -321,6 +445,15 @@ type Mutation
   rejectExpense(id: ID!, comment: String!): Expense! @join__field(graph: EXPENSES)
   markReimbursed(id: ID!): Expense! @join__field(graph: EXPENSES)
   generateReceiptUploadUrl(input: GenerateReceiptUploadUrlInput!): ReceiptUploadUrlResult! @join__field(graph: EXPENSES)
+  postMessage(input: PostMessageInput!): Message! @join__field(graph: MESSAGES)
+  updateMessage(id: ID!, input: UpdateMessageInput!): Message! @join__field(graph: MESSAGES)
+  deleteMessage(id: ID!): Boolean! @join__field(graph: MESSAGES)
+  replyToThread(input: ReplyToThreadInput!): Message! @join__field(graph: MESSAGES)
+  generateMessageAttachmentUploadUrl(input: AttachmentUploadInput!): AttachmentUploadPayload! @join__field(graph: MESSAGES)
+  createChannel(input: CreateChannelInput!): Channel! @join__field(graph: MESSAGES)
+  updateChannel(id: ID!, input: UpdateChannelInput!): Channel! @join__field(graph: MESSAGES)
+  archiveChannel(id: ID!): Channel! @join__field(graph: MESSAGES)
+  unarchiveChannel(id: ID!): Channel! @join__field(graph: MESSAGES)
   updateMe(input: UpdateUserInput!): User! @join__field(graph: USERS)
   createGroup(input: CreateGroupInput!): Group! @join__field(graph: USERS)
   updateGroup(id: ID!, input: UpdateGroupInput!): Group! @join__field(graph: USERS)
@@ -328,6 +461,13 @@ type Mutation
   addGroupMember(input: AddGroupMemberInput!): GroupMembership! @join__field(graph: USERS)
   removeGroupMember(groupId: ID!, userId: ID!): Boolean! @join__field(graph: USERS)
   updateGroupMemberRole(groupId: ID!, userId: ID!, role: GroupRole!): GroupMembership! @join__field(graph: USERS)
+}
+
+type PageInfo
+  @join__type(graph: MESSAGES)
+{
+  hasNextPage: Boolean!
+  endCursor: String
 }
 
 """How user joined the event"""
@@ -369,11 +509,20 @@ type Post
   author: User!
 }
 
+input PostMessageInput
+  @join__type(graph: MESSAGES)
+{
+  channelId: ID!
+  content: String!
+  attachmentKeys: [String!]
+}
+
 type Query
   @join__type(graph: ALBUMS)
   @join__type(graph: AUTHZ)
   @join__type(graph: EVENTS)
   @join__type(graph: EXPENSES)
+  @join__type(graph: MESSAGES)
   @join__type(graph: POSTS)
   @join__type(graph: USERS)
 {
@@ -388,6 +537,13 @@ type Query
   myExpenses: [Expense!]! @join__field(graph: EXPENSES)
   pendingExpenses: [Expense!]! @join__field(graph: EXPENSES)
   expense(id: ID!): Expense @join__field(graph: EXPENSES)
+  message(id: ID!): Message @join__field(graph: MESSAGES)
+  messages(channelId: ID!, first: Int, after: String, orderBy: MessageOrderBy, includeDeleted: Boolean): MessageConnection! @join__field(graph: MESSAGES)
+  searchMessages(query: String!, channelId: ID, first: Int, after: String): MessageConnection! @join__field(graph: MESSAGES)
+  threadReplies(parentMessageId: ID!, first: Int, after: String): MessageConnection! @join__field(graph: MESSAGES)
+  channel(id: ID!): Channel @join__field(graph: MESSAGES)
+  channelByPath(path: String!): Channel @join__field(graph: MESSAGES)
+  channels(parentId: ID, includeArchived: Boolean): [Channel!]! @join__field(graph: MESSAGES)
   posts: [Post!]! @join__field(graph: POSTS)
 
   """Get current authenticated user"""
@@ -407,10 +563,34 @@ type ReceiptUploadUrlResult
   objectKey: String!
 }
 
+input ReplyToThreadInput
+  @join__type(graph: MESSAGES)
+{
+  parentMessageId: ID!
+  content: String!
+  attachmentKeys: [String!]
+}
+
+type Subscription
+  @join__type(graph: MESSAGES)
+{
+  messagePosted(channelId: ID!): Message!
+  threadReplyPosted(parentMessageId: ID!): Message!
+  messageUpdated(channelId: ID!): Message!
+  messageDeleted(channelId: ID!): MessageDeletedPayload!
+}
+
 input UpdateAlbumInput
   @join__type(graph: ALBUMS)
 {
   title: String
+  description: String
+}
+
+input UpdateChannelInput
+  @join__type(graph: MESSAGES)
+{
+  name: String
   description: String
 }
 
@@ -441,6 +621,12 @@ input UpdateGroupInput
   description: String
 }
 
+input UpdateMessageInput
+  @join__type(graph: MESSAGES)
+{
+  content: String!
+}
+
 input UpdatePhotoInput
   @join__type(graph: ALBUMS)
 {
@@ -459,6 +645,7 @@ type User
   @join__type(graph: ALBUMS, key: "id")
   @join__type(graph: EVENTS, key: "id")
   @join__type(graph: EXPENSES, key: "id")
+  @join__type(graph: MESSAGES, key: "id")
   @join__type(graph: POSTS, key: "id")
   @join__type(graph: USERS, key: "id")
 {
