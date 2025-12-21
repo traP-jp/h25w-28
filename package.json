@@ -8,7 +8,7 @@
     "lint": "nx lint",
     "dev:subgraphs": "pnpm --filter @federation/users --filter @federation/authz --filter @federation/posts --filter @federation/events --filter @federation/expenses --filter @federation/albums --filter @federation/messages --parallel dev",
     "dev:gateway": "pnpm --filter @federation/gateway dev",
-    "compose": "yes | APOLLO_ELV2_LICENSE=accept rover supergraph compose --config supergraph/rover.yaml > supergraph/supergraph.graphql",
+    "compose": "yes | APOLLO_ELV2_LICENSE=accept ./node_modules/.bin/rover supergraph compose --config supergraph/rover.yaml > supergraph/supergraph.graphql",
     "migrate:all": "pnpm --filter @federation/users --filter @federation/events --filter @federation/expenses --filter @federation/albums --filter @federation/messages migrate"
   },
   "devDependencies": {
