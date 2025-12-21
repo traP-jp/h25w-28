@@ -33,5 +33,10 @@ query EventsPage {
     id
     name
   }
+
+  allChannels {
+    id
+    name
+  }
 }
 
