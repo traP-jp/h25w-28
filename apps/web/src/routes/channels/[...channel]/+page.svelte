@@ -1,7 +1,7 @@
 <script lang="ts">
   import ChannelTimeline from '../../../components/ChannelTimeline.svelte';
   import { normalizePath } from '../../../data/channels';
-  import type { FlatChannel } from '../../../components/types';
+  import type { FlatChannel, Message } from '../../../components/types';
   import { graphql, CachePolicy } from '$houdini';
   import type { PageData } from './$houdini';
 
@@ -9,9 +9,12 @@
 
   export let data: PageData;
 
+  let messages: Message[] = [];
+
   $: channelPath = normalizePath($page.url.pathname);
   $: ({ ChannelPage } = data);
   $: fetchedChannel = ChannelPage ? $ChannelPage.data?.channelByPath : null;
+  $: fetchedMessages = ChannelPage ? $ChannelPage.data?.messages : null;
   $: channel = fetchedChannel
     ? ({
         id: fetchedChannel.id,
@@ -25,26 +28,32 @@
       } as FlatChannel)
     : undefined;
 
-  $: messages =
-    fetchedChannel?.messages.edges.map((edge: any) => ({
-      id: edge.node.id,
-      content: edge.node.content,
-      createdAt: edge.node.createdAt,
-      author: edge.node.author ?? {
-        id: '',
-        username: 'unknown',
-        displayName: undefined,
-      },
-      attachments: edge.node.attachments?.map((attachment: any) => ({
-        id: attachment.id,
-        label: attachment.imageKey,
-        thumbnailUrl: attachment.thumbnailUrl,
-        imageUrl: attachment.imageUrl,
-        imageKey: attachment.imageKey,
-        mimeType: attachment.mimeType,
-        fileSize: attachment.fileSize,
-      })),
-    })) ?? [];
+  $: messages = (fetchedMessages?.edges ?? [])
+    .map((edge) => {
+      if (!edge?.node) return null;
+      const { node } = edge;
+      const message: Message = {
+        id: node.id,
+        content: node.content,
+        createdAt: node.createdAt,
+        author: {
+          id: node.author.id,
+          username: node.author.username,
+          displayName: node.author.displayName,
+        },
+        attachments: node.attachments.map((a) => ({
+          id: a.id,
+          label: a.imageKey,
+          thumbnailUrl: a.thumbnailUrl,
+          imageUrl: a.imageUrl,
+          imageKey: a.imageKey,
+          mimeType: a.mimeType,
+          fileSize: a.fileSize,
+        })),
+      };
+      return message;
+    })
+    .filter((m): m is Message => m !== null);
 
   const postMessageMutation = graphql(`
     mutation PostMessageOnPage($channelId: ID!, $content: String!) {

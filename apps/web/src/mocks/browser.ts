@@ -5,7 +5,6 @@ import {
   channelByPath,
   channels,
   getMessagesForChannel,
-  normalizePath,
 } from '../data/channels';
 
 export const handlers = [
@@ -15,35 +14,15 @@ export const handlers = [
 
     // ChannelPage Query
     if (query.includes('query ChannelPage')) {
-      let path = variables.channel || '';
-      if (!path) {
-        path = '/channels/general';
-      }
-
-      // Ensure path starts with /channels if it's not root
-      if (path !== '/' && !path.startsWith('/channels')) {
-        path = '/channels' + (path.startsWith('/') ? '' : '/') + path;
-      }
-
-      const normalizedPath = normalizePath(path);
-      const channel = channelByPath.get(normalizedPath);
+      const path = variables.channel || '/general';
+      const channel = channelByPath.get(path);
 
       console.log('ChannelPage Query:', {
-        original: variables.channel,
-        corrected: path,
-        normalized: normalizedPath,
+        path,
         found: !!channel,
       });
 
-      if (!channel) {
-        return HttpResponse.json({
-          data: {
-            channelByPath: null,
-          },
-        });
-      }
-
-      const messages = getMessagesForChannel(normalizedPath).map((m) => ({
+      const messages = getMessagesForChannel(path).map((m) => ({
         cursor: m.id,
         node: {
           id: m.id,
@@ -60,7 +39,17 @@ export const handlers = [
           })),
         },
       }));
-      console.log('Returning messages count:', messages.length);
+
+      if (!channel) {
+        return HttpResponse.json({
+          data: {
+            channelByPath: null,
+            messages: {
+              edges: [],
+            },
+          },
+        });
+      }
 
       const parentChannel = channel.parentId
         ? channels.find((c) => c.id === channel.parentId)
@@ -91,10 +80,25 @@ export const handlers = [
               path: c.path,
               depth: c.depth,
             })),
-            messages: {
-              edges: messages,
-            },
           },
+          messages: {
+            edges: messages,
+          },
+        },
+      });
+    }
+
+    // GetAllChannels Query
+    if (query.includes('query GetAllChannels')) {
+      return HttpResponse.json({
+        data: {
+          allChannels: channels.map((c) => ({
+            id: c.id,
+            name: c.name,
+            path: c.path,
+            depth: c.depth,
+            parentId: c.parentId || null,
+          })),
         },
       });
     }
@@ -111,7 +115,7 @@ export const handlers = [
 
       const newMessage = {
         id: `msg-${Date.now()}`,
-        channelPath: channel?.path || '/channels/general',
+        channelPath: channel?.path || '/general',
         content,
         createdAt: new Date().toISOString(),
         author: { id: 'user-1', username: 'Maya', displayName: 'Maya' },
