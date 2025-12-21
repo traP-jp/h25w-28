@@ -1,0 +1,22 @@
+subscription ThreadReplyPosted($parentMessageId: ID!) @cache(policy: NetworkOnly) {
+  threadReplyPosted(parentMessageId: $parentMessageId) {
+    id
+    content
+    createdAt
+    author {
+      id
+      displayName
+      username
+    }
+    attachments {
+      id
+      imageKey
+      imageUrl
+      thumbnailUrl
+      mimeType
+      fileSize
+    }
+    isThreadRoot
+    threadReplyCount
+  }
+}

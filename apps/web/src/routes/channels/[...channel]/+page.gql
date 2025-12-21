@@ -38,6 +38,8 @@ query ChannelPage($channel: String = "/general") {
             mimeType
             fileSize
           }
+          isThreadRoot
+          threadReplyCount
         }
       }
     }

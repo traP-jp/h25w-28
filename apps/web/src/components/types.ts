@@ -35,4 +35,6 @@ export type Message = {
   createdAt: string;
   author: MessageAuthor;
   attachments?: Attachment[];
+  isThreadRoot: boolean;
+  threadReplyCount: number;
 };

@@ -8,6 +8,7 @@
 
   const dispatch = createEventDispatcher<{
     post: { content: string; files: File[] };
+    thread: { message: Message };
   }>();
 </script>
 
@@ -83,6 +84,35 @@
                 {/each}
               </div>
             {/if}
+
+            <div class="pt-1">
+              <button
+                type="button"
+                on:click={() => dispatch('thread', { message })}
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+                aria-label="{message.threadReplyCount} replies"
+              >
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 20.25c4.97 0 9-3.694 9-8.25s-4.03-8.25-9-8.25S3 7.444 3 12c0 2.104.859 4.023 2.273 5.48.432.447.74 1.04.586 1.641a4.483 4.483 0 0 1-.923 1.785 0.5 0 0 0 .584.773 8.243 8.243 0 0 0 2.223-1.447 5.135 5.135 0 0 0 1.257.168Z"
+                  />
+                </svg>
+                <span>
+                  {message.threadReplyCount > 0
+                    ? `${message.threadReplyCount}件の返信`
+                    : '返信する'}
+                </span>
+              </button>
+            </div>
           </li>
         {/each}
       </ul>

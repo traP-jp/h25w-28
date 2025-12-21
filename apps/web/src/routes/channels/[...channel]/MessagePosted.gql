@@ -16,5 +16,7 @@ subscription MessagePosted($channelId: ID!) @cache(policy: NetworkOnly) {
       mimeType
       fileSize
     }
+    isThreadRoot
+    threadReplyCount
   }
 }
