@@ -52,8 +52,13 @@
     (channel) => channel.normalizedPath === currentPath,
   );
   $: activeAncestorIds = new Set(getAncestorIds(activeChannel?.id));
-  $: if (dialog && showModal) dialog.showModal();
-  $: if (dialog && !showModal) dialog.close();
+  $: if (dialog) {
+    if (showModal) {
+      dialog.showModal();
+    } else {
+      dialog.close();
+    }
+  }
   $: parentCandidates = channels.filter((channel) => channel.depth < 4);
   $: selectedParent = selectedParentId
     ? channelMap.get(selectedParentId)
