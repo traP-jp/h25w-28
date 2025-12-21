@@ -15,15 +15,24 @@ export type FlatChannel = ChannelNode & {
 
 export type Attachment = {
   id: string;
-  label: string;
+  label?: string;
   thumbnailUrl: string;
+  imageUrl?: string;
+  imageKey?: string;
+  mimeType?: string;
+  fileSize?: number;
+};
+
+export type MessageAuthor = {
+  id: string;
+  username: string;
+  displayName?: string | null;
 };
 
 export type Message = {
   id: string;
-  channelPath: string;
-  author: string;
   content: string;
   createdAt: string;
+  author: MessageAuthor;
   attachments?: Attachment[];
 };

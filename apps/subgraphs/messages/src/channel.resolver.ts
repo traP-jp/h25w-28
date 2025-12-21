@@ -1,10 +1,11 @@
-import { Resolver, Query, Mutation, Args, ID, Context, ResolveField, Parent, Int } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Subscription, Args, ID, Context, ResolveField, Parent, Int } from '@nestjs/graphql';
 import { Channel, User, MessageConnection, MessageOrderBy } from './entities';
 import { ChannelsService } from './channels.service';
 import { MessagesService } from './messages.service';
 import { CreateChannelInput, UpdateChannelInput } from './inputs';
 import { UseGuards, ForbiddenException } from '@nestjs/common';
 import { RolesGuard, AuthContext, RequireRoles } from '@federation/auth';
+import { pubsub, MESSAGE_EVENTS } from './pubsub';
 
 @Resolver(() => Channel)
 @UseGuards(RolesGuard)
@@ -32,16 +33,28 @@ export class ChannelResolver {
         return this.channelsService.findByParent(parentId || null, includeArchived || false);
     }
 
+
+    @Query(() => [Channel])
+    async allChannels() {
+        return this.channelsService.findAll();
+    }
     @Mutation(() => Channel)
-    @RequireRoles('user', 'admin')
     async createChannel(
         @Args('input') input: CreateChannelInput,
         @Context() context: { auth: AuthContext }
     ) {
-        return this.channelsService.createChannel({
+        if (!context.auth) {
+            throw new ForbiddenException('Authentication required');
+        }
+
+        const channel = await this.channelsService.createChannel({
             ...input,
             createdById: context.auth.userId
         });
+
+        pubsub.publish(MESSAGE_EVENTS.CHANNEL_CREATED, { channel });
+
+        return channel;
     }
 
     @Mutation(() => Channel)
@@ -102,6 +115,19 @@ export class ChannelResolver {
         return { __typename: 'User', id: ch.created_by_id };
     }
 
+    @ResolveField(() => ID, { nullable: true })
+    parentId(@Parent() channel: Channel) {
+        const ch = channel as any;
+        return ch.parent_id;
+    }
+
+    @ResolveField(() => Date)
+    createdAt(@Parent() channel: Channel) {
+        const ch = channel as any;
+        // Kysely returns date objects for timestamps usually, but just in case
+        return ch.created_at;
+    }
+
     @ResolveField(() => [Channel])
     async childChannels(@Parent() channel: Channel) {
         return this.channelsService.findByParent(channel.id);
@@ -131,5 +157,12 @@ export class ChannelResolver {
     @ResolveField(() => Date, { nullable: true })
     async lastActivity(@Parent() channel: Channel) {
         return this.messagesService.getLastActivity(channel.id);
+    }
+
+    @Subscription(() => Channel, {
+        resolve: (payload) => payload.channel,
+    })
+    channelCreated() {
+        return (pubsub as any).asyncIterator(MESSAGE_EVENTS.CHANNEL_CREATED);
     }
 }

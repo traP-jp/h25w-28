@@ -5,6 +5,7 @@ export const MESSAGE_EVENTS = {
     THREAD_REPLY_POSTED: 'THREAD_REPLY_POSTED',
     MESSAGE_UPDATED: 'MESSAGE_UPDATED',
     MESSAGE_DELETED: 'MESSAGE_DELETED',
+    CHANNEL_CREATED: 'CHANNEL_CREATED',
 } as const;
 
 // Type definitions for publish payloads
@@ -30,12 +31,17 @@ export interface MessageDeletedPayload {
     parentMessageId?: string;
 }
 
+export interface ChannelCreatedPayload {
+    channel: any;
+}
+
 // Type for PubSub events
 export type PubSubEvents = {
     [MESSAGE_EVENTS.MESSAGE_POSTED]: MessagePostedPayload;
     [MESSAGE_EVENTS.THREAD_REPLY_POSTED]: ThreadReplyPostedPayload;
     [MESSAGE_EVENTS.MESSAGE_UPDATED]: MessageUpdatedPayload;
     [MESSAGE_EVENTS.MESSAGE_DELETED]: MessageDeletedPayload;
+    [MESSAGE_EVENTS.CHANNEL_CREATED]: ChannelCreatedPayload;
 };
 
 export const pubsub = new PubSub();

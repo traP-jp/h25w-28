@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { getAuthContextFromHeaders } from '@federation/auth';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { createDb } from '@federation/db';
@@ -17,6 +18,10 @@ import { MessagesDatabase } from './db/types';
       driver: ApolloFederationDriver,
       autoSchemaFile: {
         federation: 2
+      },
+      context: ({ req }: { req: any }) => {
+        const auth = getAuthContextFromHeaders(req.headers as Record<string, string>);
+        return { auth };
       },
       resolvers: { DateTime: DateTimeScalar },
     }),

@@ -49,6 +49,9 @@ export class Channel {
   @Field(() => Channel, { nullable: true })
   parentChannel?: Channel;
 
+  @Field(() => ID, { nullable: true })
+  parentId?: string;
+
   @Field(() => Int)
   depth!: number;
 
