@@ -115,7 +115,7 @@
 
   <div class="relative mx-auto flex max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
     <aside
-      class={`fixed inset-y-0 left-0 z-30 w-full max-w-xs border-r border-gray-200 bg-white p-4 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 lg:w-72 lg:border-0 dark:border-slate-700 dark:bg-slate-900 ${
+      class={`fixed inset-y-0 left-0 z-30 w-full max-w-xs border-r border-gray-200 bg-white p-4 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 lg:w-72 lg:border-0 dark:border-slate-700 dark:bg-slate-900 max-h-screen overflow-y-auto ${
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
       aria-label="Channel navigation"
