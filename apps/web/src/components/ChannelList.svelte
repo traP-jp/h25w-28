@@ -68,30 +68,30 @@
 
 <div class="flex h-full flex-col gap-4">
   <section
-    class="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+    class="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800"
   >
     <div
-      class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-gray-500"
+      class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400"
     >
       <span>Channels</span>
-      <span class="text-gray-400">{channels.length}</span>
+      <span class="text-gray-400 dark:text-slate-500">{channels.length}</span>
     </div>
     <div
       class="mt-3 flex-1 overflow-y-auto"
       style="max-height: calc(100vh - 260px);"
     >
-      <ul class="space-y-1 text-sm text-gray-600">
+      <ul class="space-y-1 text-sm text-gray-600 dark:text-slate-200">
         {#each channels as channel (channel.id)}
           {#if isNodeVisible(channel)}
             <li>
               <div
-                class="flex items-center gap-2 rounded-lg px-3 py-2 transition hover:bg-gray-50"
+                class="flex items-center gap-2 rounded-lg px-3 py-2 transition hover:bg-gray-50 dark:hover:bg-slate-700"
                 style={`padding-left: ${channel.depth * 0.9}rem`}
               >
                 {#if channel.hasChildren}
                   <button
                     type="button"
-                    class={`flex h-6 w-6 items-center justify-center rounded-full border border-transparent text-gray-400 transition hover:border-gray-200 hover:text-gray-600 ${
+                    class={`flex h-6 w-6 items-center justify-center rounded-full border border-transparent text-gray-400 transition hover:border-gray-200 hover:text-gray-600 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-100 ${
                       isChannelExpanded(channel.id) ? 'text-indigo-600' : ''
                     }`}
                     aria-label={`Toggle ${channel.name} sub-channels`}
@@ -119,8 +119,8 @@
                   href={channel.path}
                   class={`truncate ${
                     channel.normalizedPath === currentPath
-                      ? 'text-indigo-600'
-                      : 'text-gray-600'
+                      ? 'text-indigo-600 dark:text-indigo-400'
+                      : 'text-gray-600 dark:text-slate-200'
                   }`}
                 >
                   {channel.name}
