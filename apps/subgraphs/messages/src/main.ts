@@ -4,7 +4,7 @@ import { ExpressAdapter } from '@nestjs/platform-express';
 import express, { Request, Response } from 'express';
 import { createHandler } from 'graphql-sse/lib/use/express';
 import { makeExecutableSchema } from '@graphql-tools/schema';
-import { printSchema } from 'graphql';
+import { printSchema, type ExecutionArgs } from 'graphql';
 import { GraphQLSchemaHost } from '@nestjs/graphql';
 import { AppModule } from './app.module';
 import { pubsub, MESSAGE_EVENTS } from './pubsub';
@@ -23,13 +23,13 @@ async function bootstrap() {
   // This handles subscription operations via Server-Sent Events
   const sseHandler = createHandler({
     schema,
-    execute: async (args) => {
+    execute: async (args: ExecutionArgs) => {
       // For subscriptions, we need to handle the AsyncIterator
       const { subscribe, execute } = await import('graphql');
       const result = await subscribe(args);
       return result;
     },
-    subscribe: async (args) => {
+    subscribe: async (args: ExecutionArgs) => {
       const { subscribe } = await import('graphql');
       return subscribe(args);
     },
