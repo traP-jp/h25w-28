@@ -17,6 +17,7 @@
     "@sveltejs/vite-plugin-svelte": "^6.2.1",
     "@tailwindcss/vite": "4.1.18",
     "autoprefixer": "10.4.23",
+    "graphql-sse": "^2.6.0",
     "houdini": "^1.5.10",
     "houdini-svelte": "^2.1.20",
     "msw": "^2.12.4",

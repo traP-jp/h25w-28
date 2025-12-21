@@ -1,4 +1,4 @@
-import { defineConfig } from '@graphql-hive/gateway';
+import { defineConfig, HTTPTransport, WSTransport } from '@graphql-hive/gateway';
 
 const AUTHZ_ENDPOINT = process.env['AUTHZ_ENDPOINT'] || 'http://localhost:4003/graphql';
 
@@ -9,6 +9,24 @@ export const gatewayConfig = defineConfig({
   // We override it explicitly so Docker/container access works.
   host: process.env['HOST'] || '0.0.0.0',
   port: parseInt(process.env['PORT'] || '4000', 10),
+
+  // Subscription Configuration
+  disableWebsockets: true, // Disable client-side WebSockets (SSE only)
+  transports: {
+    http: HTTPTransport,
+    ws: WSTransport,
+  },
+  transportEntries: {
+    messages: {
+      headers: [['apollo-require-preflight', 'true']],
+      options: {
+        subscriptions: {
+          kind: 'ws',
+          location: 'ws://localhost:4007/graphql',
+        },
+      },
+    },
+  },
 
   propagateHeaders: {
     fromClientToSubgraphs: ({ request }) => {

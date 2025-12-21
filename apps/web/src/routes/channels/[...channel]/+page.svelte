@@ -4,12 +4,16 @@
   import type { FlatChannel, Message } from '../../../components/types';
   import { graphql, CachePolicy } from '$houdini';
   import type { PageData } from './$houdini';
+  import { MessagePostedStore } from '$houdini';
 
   import { page } from '$app/stores';
 
   export let data: PageData;
 
   let messages: Message[] = [];
+
+  // Initialize subscription store
+  const messagePostedSubscription = new MessagePostedStore();
 
   $: channelPath = normalizePath($page.url.pathname);
   $: ({ ChannelPage } = data);
@@ -54,6 +58,40 @@
       return message;
     })
     .filter((m): m is Message => m !== null);
+
+  // Start subscription when channel changes
+  $: if (channel?.id) {
+    // Start subscription - Houdini handles cleanup automatically
+    messagePostedSubscription.listen({ channelId: channel.id });
+  }
+
+  // Handle incoming messages from subscription
+  $: if ($messagePostedSubscription.data?.messagePosted) {
+    const newMsg = $messagePostedSubscription.data.messagePosted;
+    // Check if message already exists
+    if (!messages.some((m) => m.id === newMsg.id)) {
+      const message: Message = {
+        id: newMsg.id,
+        content: newMsg.content,
+        createdAt: newMsg.createdAt,
+        author: {
+          id: newMsg.author.id,
+          username: newMsg.author.username,
+          displayName: newMsg.author.displayName,
+        },
+        attachments: newMsg.attachments?.map((a) => ({
+          id: a.id,
+          label: a.imageKey,
+          thumbnailUrl: a.thumbnailUrl,
+          imageUrl: a.imageUrl,
+          imageKey: a.imageKey,
+          mimeType: a.mimeType,
+          fileSize: a.fileSize,
+        })) ?? [],
+      };
+      messages = [...messages, message];
+    }
+  }
 
   /* eslint-disable @typescript-eslint/no-unused-vars */
   const postMessageMutation = graphql(`

@@ -19,7 +19,34 @@ import { MessagesDatabase } from './db/types';
       autoSchemaFile: {
         federation: 2
       },
-      context: ({ req }: { req: any }) => {
+      subscriptions: {
+        'graphql-ws': {
+          path: '/graphql',
+          onConnect: (context: any) => {
+            // Handle WebSocket connection
+            console.log('WebSocket client connected');
+            return true;
+          },
+          onDisconnect: () => {
+            console.log('WebSocket client disconnected');
+          },
+        },
+      },
+      context: ({ req, extra }: { req?: any; extra?: any }) => {
+        // For WebSocket connections via graphql-ws, req may be undefined
+        // The connection info can come from extra.request for WebSocket
+        if (!req && extra?.request) {
+          // WebSocket connection - try to get headers from the WebSocket upgrade request
+          const headers = extra.request.headers || {};
+          const auth = getAuthContextFromHeaders(headers as Record<string, string>);
+          return { auth };
+        }
+
+        if (!req) {
+          // Fallback for WebSocket without request headers
+          return { auth: { userId: null, roles: [] } };
+        }
+
         const auth = getAuthContextFromHeaders(req.headers as Record<string, string>);
         return { auth };
       },

@@ -1,0 +1,20 @@
+subscription MessagePosted($channelId: ID!) @cache(policy: NetworkOnly) {
+  messagePosted(channelId: $channelId) {
+    id
+    content
+    createdAt
+    author {
+      id
+      displayName
+      username
+    }
+    attachments {
+      id
+      imageKey
+      imageUrl
+      thumbnailUrl
+      mimeType
+      fileSize
+    }
+  }
+}
