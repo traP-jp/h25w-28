@@ -1,6 +1,17 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/stores';
+  import { onMount } from 'svelte';
+  import { browser } from '$app/environment';
+
+  onMount(async () => {
+    if (browser && import.meta.env.DEV) {
+      const { worker } = await import('../mocks/browser');
+      await worker.start({
+        onUnhandledRequest: 'bypass',
+      });
+    }
+  });
 
   import type { FlatChannel } from '../components/types';
   import ChannelList from '../components/ChannelList.svelte';

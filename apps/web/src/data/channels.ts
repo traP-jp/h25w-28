@@ -116,7 +116,7 @@ const channelByPath = new Map(
   channels.map((channel) => [channel.normalizedPath, channel])
 );
 
-const allMessages: (Message & { channelPath: string })[] = [
+let allMessages: (Message & { channelPath: string })[] = [
   {
     id: 'msg-01',
     channelPath: '/channels/general',

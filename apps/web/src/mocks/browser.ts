@@ -1,18 +1,37 @@
 import { http, HttpResponse } from 'msw';
 import { setupWorker } from 'msw/browser';
-import { allMessages, channelByPath, channels } from '../data/channels';
-
-// モック用のローカルステート
-let mockMessages = [...allMessages];
+import {
+  allMessages,
+  channelByPath,
+  channels,
+  getMessagesForChannel,
+  normalizePath,
+} from '../data/channels';
 
 export const handlers = [
   http.post('http://localhost:4000/graphql', async ({ request }) => {
     const { query, variables } = (await request.json()) as any;
+    console.log('MSW Request:', { query: query.split('\n')[0], variables });
 
     // ChannelPage Query
     if (query.includes('query ChannelPage')) {
-      const path = variables.channel || '/channels/general';
-      const channel = channelByPath.get(path);
+      let path = variables.channel || '/channels/general';
+      // プレフィックスが抜けている場合の補正
+      if (path !== '/' && !path.startsWith('/')) {
+        path = '/' + path;
+      }
+      if (path.startsWith('/general')) {
+        path = '/channels' + path;
+      }
+
+      const normalizedPath = normalizePath(path);
+      const channel = channelByPath.get(normalizedPath);
+      console.log(
+        'ChannelPage Query Path:',
+        normalizedPath,
+        'Found:',
+        !!channel
+      );
 
       if (!channel) {
         return HttpResponse.json({
@@ -22,20 +41,24 @@ export const handlers = [
         });
       }
 
-      const messages = mockMessages
-        .filter((m) => m.channelPath === path)
-        .sort(
-          (a, b) =>
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        )
-        .map((m) => ({
-          cursor: m.id,
-          node: {
-            ...m,
-            author: m.author,
-            attachments: m.attachments || [],
-          },
-        }));
+      const messages = getMessagesForChannel(normalizedPath).map((m) => ({
+        cursor: m.id,
+        node: {
+          id: m.id,
+          content: m.content,
+          createdAt: m.createdAt,
+          author: m.author,
+          attachments: (m.attachments || []).map((a: any) => ({
+            id: a.id,
+            imageKey: a.label || a.imageKey || 'unknown',
+            imageUrl: a.imageUrl || a.thumbnailUrl,
+            thumbnailUrl: a.thumbnailUrl,
+            mimeType: a.mimeType || 'image/png',
+            fileSize: a.fileSize || 1024,
+          })),
+        },
+      }));
+      console.log('Returning messages count:', messages.length);
 
       const parentChannel = channel.parentId
         ? channels.find((c) => c.id === channel.parentId)
@@ -77,22 +100,27 @@ export const handlers = [
     // PostMessage Mutation
     if (query.includes('mutation PostMessageOnPage')) {
       const { channelId, content } = variables.input || variables;
-
-      // channelId から path を特定する
-      const targetChannel = channels.find((c) => c.id === channelId);
-      const channelPath = targetChannel?.path || '/channels/general';
+      const channel = channels.find((c) => c.id === channelId);
+      console.log('PostMessage Mutation:', {
+        channelId,
+        content,
+        foundPath: channel?.path,
+      });
 
       const newMessage = {
         id: `msg-${Date.now()}`,
-        channelPath, // フィルタリングのために必要
+        channelPath: channel?.path || '/channels/general',
         content,
         createdAt: new Date().toISOString(),
         author: { id: 'user-1', username: 'Maya', displayName: 'Maya' },
         attachments: [],
       };
 
-      // ローカルステートを更新
-      mockMessages.push(newMessage);
+      allMessages.push(newMessage);
+      console.log(
+        'Added new message to allMessages. Total count:',
+        allMessages.length
+      );
 
       return HttpResponse.json({
         data: {

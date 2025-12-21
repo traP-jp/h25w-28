@@ -5,8 +5,11 @@
   import { graphql, CachePolicy } from '$houdini';
   import type { PageData } from './$houdini';
 
-  export let data: PageData & { channelPath: string };
+  import { page } from '$app/stores';
 
+  export let data: PageData;
+
+  $: channelPath = normalizePath($page.url.pathname);
   $: ({ ChannelPage } = data);
   $: fetchedChannel = ChannelPage ? $ChannelPage.data?.channelByPath : null;
   $: channel = fetchedChannel
@@ -74,7 +77,7 @@
     class="flex flex-1 items-center justify-center rounded-3xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500"
   >
     <p>
-      The requested channel (<code>{data.channelPath}</code>) was not found.
+      The requested channel (<code>{channelPath}</code>) was not found.
     </p>
   </section>
 {/if}

@@ -1,4 +1,4 @@
-query ChannelPage($channel: String = "general") {
+query ChannelPage($channel: String = "/channels/general") {
   channelByPath(path: $channel) {
     id
     name
