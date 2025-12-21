@@ -544,6 +544,7 @@ type Query
   channel(id: ID!): Channel @join__field(graph: MESSAGES)
   channelByPath(path: String!): Channel @join__field(graph: MESSAGES)
   channels(parentId: ID, includeArchived: Boolean): [Channel!]! @join__field(graph: MESSAGES)
+  allChannels: [Channel!]! @join__field(graph: MESSAGES)
   posts: [Post!]! @join__field(graph: POSTS)
 
   """Get current authenticated user"""
@@ -574,6 +575,7 @@ input ReplyToThreadInput
 type Subscription
   @join__type(graph: MESSAGES)
 {
+  channelCreated: Channel!
   messagePosted(channelId: ID!): Message!
   threadReplyPosted(parentMessageId: ID!): Message!
   messageUpdated(channelId: ID!): Message!
