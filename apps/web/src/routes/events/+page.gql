@@ -13,11 +13,25 @@ query EventsPage {
     organizerGroup {
       name
     }
+    invitedGroups {
+      name
+    }
     participants {
       user {
         displayName
       }
     }
+  }
+
+  users {
+    id
+    displayName
+    username
+  }
+
+  groups {
+    id
+    name
   }
 }
 

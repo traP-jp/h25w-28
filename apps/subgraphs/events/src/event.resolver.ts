@@ -111,6 +111,26 @@ export class EventResolver {
         .execute();
     }
 
+    // Invite participants if provided
+    if (input.participantIds && input.participantIds.length > 0) {
+      const uniqueUserIds = [...new Set(input.participantIds)];
+      // Filter out organizer if they included themselves
+      const inviteeIds = uniqueUserIds.filter(uid => uid !== auth.userId);
+
+      if (inviteeIds.length > 0) {
+        const invitations = inviteeIds.map(userId => ({
+          id: crypto.randomUUID(),
+          event_id: id,
+          invitee_id: userId,
+          invited_by_id: auth.userId,
+          status: InvitationStatus.PENDING,
+          invited_at: now,
+        }));
+
+        await db.insertInto('event_invitations').values(invitations).execute();
+      }
+    }
+
     // Add organizer as participant
     await db
       .insertInto('event_participations')

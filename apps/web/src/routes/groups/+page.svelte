@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { graphql } from '$houdini';
+  import { graphql, CachePolicy } from '$houdini';
   import type { PageData } from './$houdini';
 
   export let data: PageData;
@@ -34,7 +34,7 @@
       newGroupDescription = '';
       showModal = false;
       // Re-fetch groups
-      await GroupsPage.fetch();
+      await GroupsPage.fetch({ policy: CachePolicy.NetworkOnly });
     } catch (e) {
       console.error(e);
       alert('Failed to create group');
